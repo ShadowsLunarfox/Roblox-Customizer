@@ -8,7 +8,7 @@ Publisher: Lunarfox 月狐
 
 This policy explains how Roblox Customizer handles information. It covers this browser extension, not Roblox, the browser, or third-party services, which have their own policies.
 
-[Terms of Service](TERMS.md)
+[Terms of Service](../terms/TERMS.md)
 
 ## Information used by the extension
 
@@ -68,7 +68,7 @@ These libraries run from the extension package for local rendering, resource dec
 
 Reference data is listed separately from software libraries: Natural Earth 5.1.2 supplies public-domain country boundaries; RoAvatar supplies the GPLv3-licensed base R15 rig and compositing meshes; Roblox’s published Studio API data supplies property categories and enum names. React and React DOM are dependencies of the upstream renderer source and their MIT notices are retained; they are not used as this extension’s interface framework or counted as runtime libraries here.
 
-See the [animation preview dependency notices](src/assets/animation-preview/vendor/README.md), [resource decoder notice](src/assets/vendor/README.md), and [globe notices](src/servers/globe/NOTICE.txt) for provenance and accompanying license files.
+See the [animation preview dependency notices](../../src/assets/animation-preview/vendor/README.md), [resource decoder notice](../../src/assets/vendor/README.md), and [globe notices](../../src/servers/globe/NOTICE.txt) for provenance and accompanying license files.
 
 - RoAvatar Renderer 1.9.12 (GPL-3.0-only): Reads avatar models and animation resources for the optional preview on your avatar.
 - Three.js 0.185.1 (MIT): Renders the 3D scene, meshes, lighting and camera with WebGL.

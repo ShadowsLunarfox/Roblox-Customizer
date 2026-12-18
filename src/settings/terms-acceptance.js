@@ -22,7 +22,7 @@
     const suffix = language === 'en' ? '' : `.${language}`;
     for (const link of dialog.querySelectorAll('[data-rc-legal-document]')) {
       const file = link.dataset.rcLegalDocument === 'terms' ? 'TERMS' : 'PRIVACY';
-      link.href = `https://github.com/ShadowsLunarfox/Roblox-Customizer/blob/main/${file}${suffix}.md`;
+      link.href = `https://github.com/ShadowsLunarfox/Roblox-Customizer/blob/main/docs/${file.toLowerCase()}/${file}${suffix}.md`;
     }
     dialog.querySelector('#rc-terms-accept').textContent = saving ? 'Saving acceptance…' : 'Accept and continue';
     dialog.querySelector('#rc-terms-status').textContent = saveFailed

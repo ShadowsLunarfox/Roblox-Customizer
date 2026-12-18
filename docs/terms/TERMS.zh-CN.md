@@ -8,7 +8,7 @@
 
 这些条款说明如何使用由上述发布者提供的 Roblox Customizer，请结合隐私政策阅读。仅在适用法律允许你同意这些条款时使用扩展；如有要求，请取得家长或监护人的许可。
 
-[隐私政策](PRIVACY.zh-CN.md)
+[隐私政策](../privacy/PRIVACY.zh-CN.md)
 
 ## 扩展提供的服务
 
@@ -44,7 +44,7 @@ Roblox Customizer 是用于 Roblox 外观自定义及便利工具的独立浏览
 
 参考数据与软件库分开列明：Natural Earth 5.1.2 提供公有领域的国家边界；RoAvatar 提供遵循 GPLv3 的基础 R15 骨架和合成网格；Roblox 公开的 Studio API 数据提供属性分类与枚举名称。React 和 React DOM 是上游渲染器源码的依赖，随包保留其 MIT 声明；它们未用作本扩展的界面框架，不计入这里的运行库数量。
 
-来源和随包许可证见[动画预览依赖说明](src/assets/animation-preview/vendor/README.md)、[资源解码器说明](src/assets/vendor/README.md)及[地球组件说明](src/servers/globe/NOTICE.txt)。
+来源和随包许可证见[动画预览依赖说明](../../src/assets/animation-preview/vendor/README.md)、[资源解码器说明](../../src/assets/vendor/README.md)及[地球组件说明](../../src/servers/globe/NOTICE.txt)。
 
 - RoAvatar Renderer 1.9.12 (GPL-3.0-only): 读取模型和动画资源，用于可选的“在我的模型上预览”功能。
 - Three.js 0.185.1 (MIT): 通过 WebGL 绘制三维场景、网格、灯光和相机。

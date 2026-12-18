@@ -1,13 +1,13 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icons/icon-source.png" alt="Roblox Customizer 標誌" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="Roblox Customizer 標誌" width="96" height="96">
 </p>
 
 <h1 align="center">✨ Roblox Customizer</h1>
 
 <p align="center">
-  <img src="icons/readme-banner.zh-TW.svg" alt="為 Roblox 加入自訂背景、毛玻璃面板，以及首頁、好友、虛擬人偶、遊戲與伺服器工具。" width="100%">
+  <img src="../../icons/readme-banner.zh-TW.svg" alt="為 Roblox 加入自訂背景、毛玻璃面板，以及首頁、好友、虛擬人偶、遊戲與伺服器工具。" width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/roblox-customizer/docflecekjjcekdcapolmneiomimiboi">
-    <img src="icons/chrome-web-store-button.zh-TW.svg" alt="從 Chrome 線上應用程式商店安裝" width="252" height="60">
+    <img src="../../icons/chrome-web-store-button.zh-TW.svg" alt="從 Chrome 線上應用程式商店安裝" width="252" height="60">
   </a>
 </p>
 
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ 預覽</strong></summary>
 
 <p align="center">
-  <img src="icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 宣傳預覽" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 宣傳預覽" width="100%">
 </p>
 
 </details>
@@ -167,7 +167,7 @@ Roblox 使用其他語言時，擴充功能會進入備援模式：保留圖片�
 
 ## 💾 資料與備份
 
-設定與儲存的內容保留在目前瀏覽器。讀取 Roblox 資料、動態、匯率或伺服器地區的功能會連線至對應服務，詳見[隱私權政策](PRIVACY.zh-TW.md)。
+設定與儲存的內容保留在目前瀏覽器。讀取 Roblox 資料、動態、匯率或伺服器地區的功能會連線至對應服務，詳見[隱私權政策](../privacy/PRIVACY.zh-TW.md)。
 
 | 資料 | 儲存範圍 | 完整設定備份 |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ Roblox 使用其他語言時，擴充功能會進入備援模式：保留圖片�
 
 **重設全部** 會刪除已儲存的擴充功能資料，包括備註與最近伺服器記錄，並清理受支援的網站快取；服務條款接受狀態會保留。若要在解除安裝前刪除儲存的資料，請在擴充功能仍安裝時執行重設。
 
-更多說明見[隱私權政策](PRIVACY.zh-TW.md)與[服務條款](TERMS.zh-TW.md)。擴充功能內的政策連結會依介面語言開啟 GitHub 上已發布的文件。
+更多說明見[隱私權政策](../privacy/PRIVACY.zh-TW.md)與[服務條款](../terms/TERMS.zh-TW.md)。擴充功能內的政策連結會依介面語言開啟 GitHub 上已發布的文件。
 
 <a id="troubleshooting-and-feedback"></a>
 
@@ -204,7 +204,7 @@ Roblox 使用其他語言時，擴充功能會進入備援模式：保留圖片�
 
 安裝可直接使用儲存庫中的檔案。開發與測試需要 Node.js。
 
-**編輯更新公告：** 英文儲存在 [UPDATE.md](UPDATE.md)，繁體中文儲存在 [UPDATE.zh-TW.md](UPDATE.zh-TW.md)，其他語言分別使用 `UPDATE.zh-CN.md`、`UPDATE.id.md`、`UPDATE.ja.md`、`UPDATE.th.md`、`UPDATE.ko.md`，可獨立編輯。彈窗依擴充功能目前語言讀取，切換語言時更新內文；對應檔案缺失或格式錯誤時回退至英文。各語言保持相同 `id`，避免切換語言重複彈出。修正文案時保留編號，發布新公告時將各語言統一改為新編號（如 `1.2.1`）。`enabled: false` 只停用該語言公告，不回退至英文。無需打包，重新載入擴充功能並重新整理 Roblox 即可。使用者也可從設定底部的 **更新公告** 隨時重看。
+**編輯更新公告：** 英文儲存在 [UPDATE.md](../updates/UPDATE.md)，繁體中文儲存在 [UPDATE.zh-TW.md](../updates/UPDATE.zh-TW.md)，其他語言分別使用 `docs/updates/UPDATE.zh-CN.md`、`docs/updates/UPDATE.id.md`、`docs/updates/UPDATE.ja.md`、`docs/updates/UPDATE.th.md`、`docs/updates/UPDATE.ko.md`，可獨立編輯。彈窗依擴充功能目前語言讀取，切換語言時更新內文；對應檔案缺失或格式錯誤時回退至英文。各語言保持相同 `id`，避免切換語言重複彈出。修正文案時保留編號，發布新公告時將各語言統一改為新編號（如 `1.2.1`）。`enabled: false` 只停用該語言公告，不回退至英文。無需打包，重新載入擴充功能並重新整理 Roblox 即可。使用者也可從設定底部的 **更新公告** 隨時重看。
 
 修改原始碼後，重新產生對應檔案：
 
@@ -234,7 +234,7 @@ node --test tests/extension-server-metadata-browser.test.cjs
 
 ## 📜 授權與致謝
 
-本專案採用 [GNU GPL v3](LICENSE) 授權。隨附第三方元件保留各自的授權與聲明，包括 [fzstd](src/assets/vendor/fzstd.LICENSE) 及[動畫預覽繪製器與相依項目](src/assets/animation-preview/vendor/README.md)。
+本專案採用 [GNU GPL v3](../../LICENSE) 授權。隨附第三方元件保留各自的授權與聲明，包括 [fzstd](../../src/assets/vendor/fzstd.LICENSE) 及[動畫預覽繪製器與相依項目](../../src/assets/animation-preview/vendor/README.md)。
 
 ---
 

@@ -1,13 +1,13 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icons/icon-source.png" alt="Logo Roblox Customizer" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="Logo Roblox Customizer" width="96" height="96">
 </p>
 
 <h1 align="center">✨ Roblox Customizer</h1>
 
 <p align="center">
-  <img src="icons/readme-banner.id.svg" alt="Personalisasi Roblox dengan latar khusus, panel kaca buram, serta alat untuk Beranda, teman, avatar, game, dan server." width="100%">
+  <img src="../../icons/readme-banner.id.svg" alt="Personalisasi Roblox dengan latar khusus, panel kaca buram, serta alat untuk Beranda, teman, avatar, game, dan server." width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/roblox-customizer/docflecekjjcekdcapolmneiomimiboi">
-    <img src="icons/chrome-web-store-button.id.svg" alt="Instal dari Chrome Web Store" width="252" height="60">
+    <img src="../../icons/chrome-web-store-button.id.svg" alt="Instal dari Chrome Web Store" width="252" height="60">
   </a>
 </p>
 
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ Pratinjau</strong></summary>
 
 <p align="center">
-  <img src="icons/marquee-promo-1400x560.jpg" alt="Pratinjau promosi Roblox Customizer" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Pratinjau promosi Roblox Customizer" width="100%">
 </p>
 
 </details>
@@ -167,7 +167,7 @@ Jika Roblox menggunakan bahasa lain, ekstensi masuk ke mode cadangan: latar gamb
 
 ## 💾 Data dan cadangan
 
-Pengaturan dan konten tersimpan tetap berada di browser ini. Fitur yang membaca data Roblox, feed, kurs, atau lokasi server menghubungi layanan terkait sebagaimana dijelaskan dalam [Kebijakan Privasi](PRIVACY.id.md).
+Pengaturan dan konten tersimpan tetap berada di browser ini. Fitur yang membaca data Roblox, feed, kurs, atau lokasi server menghubungi layanan terkait sebagaimana dijelaskan dalam [Kebijakan Privasi](../privacy/PRIVACY.id.md).
 
 | Data | Cakupan | Cadangan pengaturan lengkap |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ Gunakan **Bahasa & data → Cadangkan dan pulihkan** untuk mengekspor atau mengi
 
 **Reset semua** menghapus data ekstensi tersimpan, termasuk catatan dan riwayat server terbaru, serta membersihkan cache situs yang didukung. Persetujuan ketentuan tetap disimpan. Untuk menghapus data sebelum mencopot ekstensi, lakukan reset saat ekstensi masih terpasang.
 
-Baca [Kebijakan Privasi](PRIVACY.id.md) dan [Ketentuan Layanan](TERMS.id.md) untuk detailnya. Tautan kebijakan dalam ekstensi membuka dokumen yang dipublikasikan di GitHub sesuai bahasa antarmuka.
+Baca [Kebijakan Privasi](../privacy/PRIVACY.id.md) dan [Ketentuan Layanan](../terms/TERMS.id.md) untuk detailnya. Tautan kebijakan dalam ekstensi membuka dokumen yang dipublikasikan di GitHub sesuai bahasa antarmuka.
 
 <a id="troubleshooting-and-feedback"></a>
 
@@ -204,7 +204,7 @@ Untuk bantuan, kirim email ke [lunar@lunarfox.my](mailto:lunar@lunarfox.my). Ser
 
 Instalasi menggunakan berkas yang disertakan dalam repositori. Pengembangan dan pengujian menggunakan Node.js.
 
-**Mengedit pengumuman pembaruan:** Bahasa Inggris disimpan di [UPDATE.md](UPDATE.md), bahasa Indonesia di [UPDATE.id.md](UPDATE.id.md), dan bahasa lain di `UPDATE.zh-CN.md`, `UPDATE.zh-TW.md`, `UPDATE.ja.md`, `UPDATE.th.md`, serta `UPDATE.ko.md`. Setiap berkas dapat diedit terpisah. Dialog membaca bahasa ekstensi saat ini dan memperbarui teks ketika bahasa diganti; terjemahan yang hilang atau tidak valid memakai bahasa Inggris. Gunakan `id` yang sama pada semua terjemahan agar pergantian bahasa tidak mengulang pengumuman yang telah dibaca. Pertahankan ID untuk koreksi teks, atau ubah semua terjemahan ke ID baru, misalnya `1.2.1`, untuk pengumuman baru. `enabled: false` hanya menonaktifkan bahasa tersebut tanpa beralih ke bahasa Inggris. Tidak perlu build; muat ulang ekstensi dan Roblox. Pengumuman dapat dibuka lagi melalui **Catatan pembaruan** di bagian bawah pengaturan.
+**Mengedit pengumuman pembaruan:** Bahasa Inggris disimpan di [UPDATE.md](../updates/UPDATE.md), bahasa Indonesia di [UPDATE.id.md](../updates/UPDATE.id.md), dan bahasa lain di `docs/updates/UPDATE.zh-CN.md`, `docs/updates/UPDATE.zh-TW.md`, `docs/updates/UPDATE.ja.md`, `docs/updates/UPDATE.th.md`, serta `docs/updates/UPDATE.ko.md`. Setiap berkas dapat diedit terpisah. Dialog membaca bahasa ekstensi saat ini dan memperbarui teks ketika bahasa diganti; terjemahan yang hilang atau tidak valid memakai bahasa Inggris. Gunakan `id` yang sama pada semua terjemahan agar pergantian bahasa tidak mengulang pengumuman yang telah dibaca. Pertahankan ID untuk koreksi teks, atau ubah semua terjemahan ke ID baru, misalnya `1.2.1`, untuk pengumuman baru. `enabled: false` hanya menonaktifkan bahasa tersebut tanpa beralih ke bahasa Inggris. Tidak perlu build; muat ulang ekstensi dan Roblox. Pengumuman dapat dibuka lagi melalui **Catatan pembaruan** di bagian bawah pengaturan.
 
 Bangun ulang berkas yang dihasilkan setelah mengedit sumber terkait:
 
@@ -234,7 +234,7 @@ Data referensi properti dan enum penjelajah dapat diperbarui dengan `node script
 
 ## 📜 Lisensi dan kredit
 
-Berlisensi [GNU GPL v3](LICENSE). Komponen pihak ketiga mempertahankan lisensi dan pemberitahuannya masing-masing, termasuk [fzstd](src/assets/vendor/fzstd.LICENSE) serta [renderer pratinjau animasi dan dependensinya](src/assets/animation-preview/vendor/README.md).
+Berlisensi [GNU GPL v3](../../LICENSE). Komponen pihak ketiga mempertahankan lisensi dan pemberitahuannya masing-masing, termasuk [fzstd](../../src/assets/vendor/fzstd.LICENSE) serta [renderer pratinjau animasi dan dependensinya](../../src/assets/animation-preview/vendor/README.md).
 
 ---
 

@@ -8,7 +8,7 @@
 
 這些條款說明如何使用由上述發布者提供的 Roblox Customizer，請結合隱私權政策閱讀。僅在適用法律允許你同意這些條款時使用擴充功能；如有要求，請取得家長或監護人的許可。
 
-[隱私權政策](PRIVACY.zh-TW.md)
+[隱私權政策](../privacy/PRIVACY.zh-TW.md)
 
 ## 擴充功能提供的服務
 
@@ -44,7 +44,7 @@ Roblox Customizer 是用於 Roblox 外觀自訂及便利工具的獨立瀏覽器
 
 參考資料與軟體函式庫分開列明：Natural Earth 5.1.2 提供公有領域的國家邊界；RoAvatar 提供採 GPLv3 授權的基礎 R15 骨架和合成網格；Roblox 公開的 Studio API 資料提供屬性分類與列舉名稱。React 和 React DOM 是上游繪圖器原始碼的相依套件，套件內保留其 MIT 聲明；它們未用作本擴充功能的介面框架，不計入這裡的執行期函式庫數量。
 
-來源和隨附授權條款見[動畫預覽相依套件說明](src/assets/animation-preview/vendor/README.md)、[資源解碼器說明](src/assets/vendor/README.md)及[地球元件說明](src/servers/globe/NOTICE.txt)。
+來源和隨附授權條款見[動畫預覽相依套件說明](../../src/assets/animation-preview/vendor/README.md)、[資源解碼器說明](../../src/assets/vendor/README.md)及[地球元件說明](../../src/servers/globe/NOTICE.txt)。
 
 - RoAvatar Renderer 1.9.12 (GPL-3.0-only): 讀取模型和動畫資源，用於選用的「在我的模型上預覽」功能。
 - Three.js 0.185.1 (MIT): 透過 WebGL 繪製三維場景、網格、燈光和相機。

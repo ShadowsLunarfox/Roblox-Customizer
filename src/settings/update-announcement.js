@@ -128,7 +128,7 @@
     return files.get(file);
   }
   const load = () => {
-    const locale = i18n?.locale() || 'en', file = core?.fileFor(locale) || 'UPDATE.md';
+    const locale = i18n?.locale() || 'en', file = core?.fileFor(locale) || 'docs/updates/UPDATE.md';
     if (requestedFile === file) return activeLoad;
     requestedFile = file; loading = true;
     const version = ++loadVersion;
@@ -137,8 +137,8 @@
       try {
         let result = await readFile(file), language = locale;
         if (version !== loadVersion) return;
-        if (!result.content && !result.disabled && file !== 'UPDATE.md') {
-          result = await readFile('UPDATE.md'); language = 'en';
+        if (!result.content && !result.disabled && file !== 'docs/updates/UPDATE.md') {
+          result = await readFile('docs/updates/UPDATE.md'); language = 'en';
         }
         if (version !== loadVersion) return;
         if (!result.content) {

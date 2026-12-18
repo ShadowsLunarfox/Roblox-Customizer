@@ -250,6 +250,59 @@ html[data-rc-ui-active][data-rc-frost-page="community"] .group-description-dialo
   box-shadow: none !important;
 }
 
+/* Separate the glass cards as well as their inset contents. */
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-cards > .list-item:not(:last-child):where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  margin-inline-end: 12px !important;
+}
+
+/* Keep community game artwork, titles and statistics inside the glass card. */
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-card .game-card-container:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 4px 8px 12px !important;
+}
+
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-card-link:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games :is(.game-card-thumb-container, .game-card-thumb):where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-card-name:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  width: 100%;
+  margin-top: 6px;
+  text-align: center;
+}
+
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-card-info:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  margin: auto 0 0;
+  padding-top: 8px;
+}
+
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-card-info .info-label:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  margin: 0;
+  padding: 0;
+}
+
+html[data-rc-ui-active][data-rc-frost-page="community"] #group-container .group-games .game-card-info .icon-playing-counts-gray:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  margin-inline-start: 8px;
+}
+
 /* React feeds need a full panel backing, including their headings and tabs. */
 html[data-rc-ui-active][data-rc-frost-page="community"] #group-container :is(
   .group-forums-updates,

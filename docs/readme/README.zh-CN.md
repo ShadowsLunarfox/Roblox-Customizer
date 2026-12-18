@@ -1,13 +1,13 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icons/icon-source.png" alt="Roblox Customizer 标志" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="Roblox Customizer 标志" width="96" height="96">
 </p>
 
 <h1 align="center">✨ Roblox Customizer</h1>
 
 <p align="center">
-  <img src="icons/readme-banner.zh-CN.svg" alt="为 Roblox 添加自定义背景、毛玻璃面板，以及主页、好友、头像、游戏和服务器工具。" width="100%">
+  <img src="../../icons/readme-banner.zh-CN.svg" alt="为 Roblox 添加自定义背景、毛玻璃面板，以及主页、好友、头像、游戏和服务器工具。" width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/roblox-customizer/docflecekjjcekdcapolmneiomimiboi">
-    <img src="icons/chrome-web-store-button.zh-CN.svg" alt="从 Chrome 应用商店安装" width="252" height="60">
+    <img src="../../icons/chrome-web-store-button.zh-CN.svg" alt="从 Chrome 应用商店安装" width="252" height="60">
   </a>
 </p>
 
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ 预览</strong></summary>
 
 <p align="center">
-  <img src="icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 宣传预览" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 宣传预览" width="100%">
 </p>
 
 </details>
@@ -167,7 +167,7 @@ Roblox 使用其他语言时，扩展会进入回退模式：保留图片／GIF 
 
 ## 💾 数据与备份
 
-设置和保存的内容存于当前浏览器。读取 Roblox 数据、动态、汇率或服务器地区的功能会连接对应服务，详见[隐私政策](PRIVACY.zh-CN.md)。
+设置和保存的内容存于当前浏览器。读取 Roblox 数据、动态、汇率或服务器地区的功能会连接对应服务，详见[隐私政策](../privacy/PRIVACY.zh-CN.md)。
 
 | 数据 | 保存范围 | 完整设置备份 |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ Roblox 使用其他语言时，扩展会进入回退模式：保留图片／GIF 
 
 **重置全部** 会删除已保存的扩展数据，包括备注和最近服务器记录，并清理受支持的网站缓存；服务条款接受状态会保留。若要在卸载前删除保存的数据，请在扩展仍安装时执行重置。
 
-更多说明见[隐私政策](PRIVACY.zh-CN.md)和[服务条款](TERMS.zh-CN.md)。扩展内的政策链接会按界面语言打开 GitHub 上已发布的文档。
+更多说明见[隐私政策](../privacy/PRIVACY.zh-CN.md)和[服务条款](../terms/TERMS.zh-CN.md)。扩展内的政策链接会按界面语言打开 GitHub 上已发布的文档。
 
 <a id="troubleshooting-and-feedback"></a>
 
@@ -204,7 +204,7 @@ Roblox 使用其他语言时，扩展会进入回退模式：保留图片／GIF 
 
 安装可直接使用仓库中的文件。开发和测试需要 Node.js。
 
-**编辑更新公告：** 英文保存在 [UPDATE.md](UPDATE.md)，简体中文保存在 [UPDATE.zh-CN.md](UPDATE.zh-CN.md)，其他语言分别使用 `UPDATE.zh-TW.md`、`UPDATE.id.md`、`UPDATE.ja.md`、`UPDATE.th.md`、`UPDATE.ko.md`，可独立编辑。弹窗按插件当前语言读取，切换语言时更新正文；对应文件缺失或格式错误时回退到英文。各语言保持相同 `id`，避免切换语言重复弹出。修正文案时保留编号，发布新公告时将各语言统一改为新编号（如 `1.2.1`）。`enabled: false` 只停用该语言公告，不回退到英文。无需打包，重新加载扩展并刷新 Roblox 即可。用户也可从设置底部的 **更新公告** 随时重看。
+**编辑更新公告：** 英文保存在 [UPDATE.md](../updates/UPDATE.md)，简体中文保存在 [UPDATE.zh-CN.md](../updates/UPDATE.zh-CN.md)，其他语言分别使用 `docs/updates/UPDATE.zh-TW.md`、`docs/updates/UPDATE.id.md`、`docs/updates/UPDATE.ja.md`、`docs/updates/UPDATE.th.md`、`docs/updates/UPDATE.ko.md`，可独立编辑。弹窗按插件当前语言读取，切换语言时更新正文；对应文件缺失或格式错误时回退到英文。各语言保持相同 `id`，避免切换语言重复弹出。修正文案时保留编号，发布新公告时将各语言统一改为新编号（如 `1.2.1`）。`enabled: false` 只停用该语言公告，不回退到英文。无需打包，重新加载扩展并刷新 Roblox 即可。用户也可从设置底部的 **更新公告** 随时重看。
 
 修改源码后，重新生成对应文件：
 
@@ -234,7 +234,7 @@ node --test tests/extension-server-metadata-browser.test.cjs
 
 ## 📜 许可证与致谢
 
-本项目采用 [GNU GPL v3](LICENSE) 许可证。随附第三方组件保留各自的许可证和声明，包括 [fzstd](src/assets/vendor/fzstd.LICENSE)及[动画预览渲染器与依赖](src/assets/animation-preview/vendor/README.md)。
+本项目采用 [GNU GPL v3](../../LICENSE) 许可证。随附第三方组件保留各自的许可证和声明，包括 [fzstd](../../src/assets/vendor/fzstd.LICENSE)及[动画预览渲染器与依赖](../../src/assets/animation-preview/vendor/README.md)。
 
 ---
 

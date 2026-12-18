@@ -112,10 +112,119 @@ html[data-rc-ui-active] #header .navbar-search:where(:not([data-rc-features-disa
   background-color: transparent !important;
 }
 
-html[data-rc-ui-active] #header #navbar-search-input:where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
-  background-color: rgb(var(--rc-glass-color, 20 22 28) / max(0.24, var(--rc-surface-opacity-floor, 0))) !important;
+/* Preserve Roblox's responsive search width. Current navigation puts the
+   submit button beside the form, so the input group anchors its position. */
+html[data-rc-ui-active] #header :is(.input-group:has(#navbar-search-input), :has(> #navbar-search-input)):where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *)
+) {
+  position: relative !important;
+  display: block !important;
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html[data-rc-ui-active] #header #navbar-search-input:where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *)
+) {
+  box-sizing: border-box;
+  display: block;
+  position: static !important;
+  float: none !important;
+  width: 100% !important;
+  min-width: 0;
+  height: 32px !important;
+  margin: 0 !important;
+  padding: 0 32px 0 36px !important;
+  border: 1px solid rgb(var(--rc-foreground-rgb, 255 255 255) / 24%) !important;
+  border-radius: 8px !important;
+  color: var(--rc-text) !important;
+  background: rgb(var(--rc-glass-color, 20 22 28) / max(.24, var(--rc-surface-opacity-floor, 0))) !important;
+  box-shadow: none !important;
   -webkit-backdrop-filter: var(--rc-backdrop-filter, blur(var(--rc-glass-blur, 18px)) saturate(1.2)) !important;
   backdrop-filter: var(--rc-backdrop-filter, blur(var(--rc-glass-blur, 18px)) saturate(1.2)) !important;
+}
+
+html[data-rc-ui-active] #header #navbar-search-input:focus:where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *)
+) {
+  border-color: var(--rc-focus) !important;
+}
+
+html[data-rc-ui-active] #header #navbar-search-input:where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *)
+)::placeholder {
+  color: var(--rc-text-muted);
+  opacity: 1;
+}
+
+html[data-rc-ui-active] #header :is(.input-group:has(#navbar-search-input), :has(> #navbar-search-input)) > .input-group-btn:where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *, [role="menu"], .dropdown-menu)
+) {
+  display: contents !important;
+}
+
+html[data-rc-ui-active] #header :is(
+  .input-group:has(#navbar-search-input) > .input-group-btn > :is(button, a),
+  :has(> #navbar-search-input) > button,
+  :has(> #navbar-search-input) > .input-group-btn > :is(button, a)
+):where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *, [role="menu"] *, .dropdown-menu *)
+) {
+  position: absolute !important;
+  inset: 0 auto auto 0 !important;
+  z-index: 2;
+  display: grid !important;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px !important;
+  height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 7px 0 0 7px;
+  transform: none !important;
+  color: var(--rc-text) !important;
+  --color-content-action-standard: var(--rc-text);
+  --color-content-action-subtle: var(--rc-text);
+  background: transparent !important;
+  box-shadow: none !important;
+  &:is(:hover, :focus-visible) {
+    background-color: rgb(var(--rc-foreground-rgb, 255 255 255) / 12%) !important;
+  }
+}
+
+/* Native monochrome artwork follows the same theme roots as extension text. */
+html[data-rc-ui-active] #header #nav-logo-link:where(
+  :not([data-rc-features-disabled], [data-rc-features-disabled] *)
+) {
+  filter: var(--rc-logo-filter, brightness(0) invert(1)) !important;
+}
+
+/* Style the header triggers without reaching into their menus. The content
+   tokens also cover native icons that use Roblox's button color. */
+html[data-rc-ui-active] #header :is(
+  .navbar-search .input-group:has(> #navbar-search-input) :is(.input-group > button, .input-group-btn > :is(button, a)),
+  :is(#navbar-stream, #notification-stream-icon-container, #navbar-robux, #navbar-settings):is(button, a, [role="button"]),
+  :is(#navbar-stream, #notification-stream-icon-container, #navbar-robux, #navbar-settings) > :is(button, a, [role="button"]),
+  :is(#navbar-stream, #navbar-robux, #navbar-settings) > :where(div, span) > :is(button, a, [role="button"])
+):where(:not([data-rc-features-disabled], [data-rc-features-disabled] *, .dropdown-menu *, .popover *, [role="menu"] *)) {
+  --color-content-action-standard: var(--rc-text);
+  --color-content-action-subtle: var(--rc-text);
+  color: var(--rc-text) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 7px;
+  &:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background-color: rgb(var(--rc-foreground-rgb, 255 255 255) / 12%) !important;
+  }
+  :is(#nav-robux-amount, .content-action-standard, .content-action-subtle) {
+    color: inherit !important;
+  }
 }
 
 /* Let the wallpaper show through both versions of the header search dropdown. */

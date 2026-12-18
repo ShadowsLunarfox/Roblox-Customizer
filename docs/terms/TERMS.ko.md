@@ -8,7 +8,7 @@
 
 이 약관은 위에 명시된 배포자가 제공하는 Roblox Customizer의 사용에 관한 것입니다. 개인정보 처리방침과 함께 읽어 주세요. 관련 법에 따라 이 약관에 동의할 수 있는 경우에만 확장 프로그램을 사용하고, 필요한 경우 부모 또는 보호자의 허락을 받으세요.
 
-[개인정보 처리방침](PRIVACY.ko.md)
+[개인정보 처리방침](../privacy/PRIVACY.ko.md)
 
 ## 확장 프로그램이 제공하는 기능
 
@@ -44,7 +44,7 @@ Roblox Customizer는 Roblox의 모양 변경과 편의 도구를 제공하는 �
 
 참조 데이터는 별도로 명시합니다. Natural Earth 5.1.2는 퍼블릭 도메인 국가 경계, RoAvatar는 GPLv3 기본 R15 리그와 합성용 메시, Roblox의 공개 Studio API 데이터는 속성 분류와 열거형 이름을 제공합니다. React와 React DOM은 상위 렌더러 소스의 의존성이며 MIT 고지를 함께 보관합니다. 이 확장 프로그램의 UI 프레임워크로 사용하지 않으므로 여기의 런타임 라이브러리 수에는 포함하지 않습니다.
 
-출처와 포함된 라이선스는 [애니메이션 미리보기 의존성 안내](src/assets/animation-preview/vendor/README.md), [리소스 디코더 안내](src/assets/vendor/README.md), [지구본 구성 요소 안내](src/servers/globe/NOTICE.txt)를 확인하세요.
+출처와 포함된 라이선스는 [애니메이션 미리보기 의존성 안내](../../src/assets/animation-preview/vendor/README.md), [리소스 디코더 안내](../../src/assets/vendor/README.md), [지구본 구성 요소 안내](../../src/servers/globe/NOTICE.txt)를 확인하세요.
 
 - RoAvatar Renderer 1.9.12 (GPL-3.0-only): 아바타 모델과 애니메이션을 읽어 선택적인 내 아바타 미리보기에 사용합니다.
 - Three.js 0.185.1 (MIT): WebGL로 3D 장면, 메시, 조명과 카메라를 렌더링합니다.

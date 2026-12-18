@@ -3,6 +3,7 @@
 :root,
 .dark-theme {
   --rc-color-scheme: dark;
+  --rc-logo-filter: brightness(0) invert(1);
   --rc-glass-color: 20 22 28;
   --rc-foreground-rgb: 255 255 255;
   --rc-text: #f4f6fb;
@@ -25,6 +26,7 @@
 
 .light-theme {
   --rc-color-scheme: light;
+  --rc-logo-filter: brightness(0);
   --rc-glass-color: 255 255 255;
   --rc-foreground-rgb: 20 30 47;
   --rc-text: #1b2330;

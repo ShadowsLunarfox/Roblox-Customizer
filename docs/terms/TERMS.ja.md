@@ -8,7 +8,7 @@
 
 本規約は、上記公開者が提供するRoblox Customizerの利用について定めます。プライバシーポリシーと合わせてお読みください。適用法に基づき本規約に同意できる場合のみ使用し、必要な場合は保護者の許可を得てください。
 
-[プライバシーポリシー](PRIVACY.ja.md)
+[プライバシーポリシー](../privacy/PRIVACY.ja.md)
 
 ## 拡張機能が提供するもの
 
@@ -44,7 +44,7 @@ Roblox Customizerは、Robloxの外観カスタマイズと便利なツールを
 
 参照データは別に記載します。Natural Earth 5.1.2 はパブリックドメインの国境データ、RoAvatar は GPLv3 の基本 R15 リグと合成用メッシュ、Roblox の公開 Studio API データはプロパティ分類と列挙名を提供します。React と React DOM は上流レンダラーのソースの依存関係で、MIT 表示を同梱しています。本拡張機能の UI フレームワークとしては使っておらず、ここでの実行時ライブラリ数には含みません。
 
-出典と同梱ライセンスは[アニメーションプレビューの依存関係](src/assets/animation-preview/vendor/README.md)、[リソースデコーダーの表示](src/assets/vendor/README.md)、[地球コンポーネントの表示](src/servers/globe/NOTICE.txt)をご覧ください。
+出典と同梱ライセンスは[アニメーションプレビューの依存関係](../../src/assets/animation-preview/vendor/README.md)、[リソースデコーダーの表示](../../src/assets/vendor/README.md)、[地球コンポーネントの表示](../../src/servers/globe/NOTICE.txt)をご覧ください。
 
 - RoAvatar Renderer 1.9.12 (GPL-3.0-only): アバターモデルとアニメーションを読み取り、自分のアバターでの任意プレビューに使います。
 - Three.js 0.185.1 (MIT): WebGL で 3D シーン、メッシュ、照明、カメラを描画します。

@@ -1,13 +1,13 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icons/icon-source.png" alt="Roblox Customizer のロゴ" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="Roblox Customizer のロゴ" width="96" height="96">
 </p>
 
 <h1 align="center">✨ Roblox Customizer</h1>
 
 <p align="center">
-  <img src="icons/readme-banner.ja.svg" alt="カスタム背景、すりガラス風パネル、ホーム・フレンド・アバター・ゲーム・サーバーのツールで Roblox を自分らしく。" width="100%">
+  <img src="../../icons/readme-banner.ja.svg" alt="カスタム背景、すりガラス風パネル、ホーム・フレンド・アバター・ゲーム・サーバーのツールで Roblox を自分らしく。" width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/roblox-customizer/docflecekjjcekdcapolmneiomimiboi">
-    <img src="icons/chrome-web-store-button.ja.svg" alt="Chrome ウェブストアからインストール" width="252" height="60">
+    <img src="../../icons/chrome-web-store-button.ja.svg" alt="Chrome ウェブストアからインストール" width="252" height="60">
   </a>
 </p>
 
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ プレビュー</strong></summary>
 
 <p align="center">
-  <img src="icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer の紹介画像" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer の紹介画像" width="100%">
 </p>
 
 </details>
@@ -167,7 +167,7 @@ Roblox がほかの言語の場合はフォールバックモードになり、�
 
 ## 💾 データとバックアップ
 
-設定と保存内容はこのブラウザーに保存されます。Roblox データ、フィード、為替レート、サーバー地域を取得する機能は、[プライバシーポリシー](PRIVACY.ja.md)に記載された外部サービスに接続します。
+設定と保存内容はこのブラウザーに保存されます。Roblox データ、フィード、為替レート、サーバー地域を取得する機能は、[プライバシーポリシー](../privacy/PRIVACY.ja.md)に記載された外部サービスに接続します。
 
 | データ | 保存範囲 | 設定の完全バックアップ |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ Roblox がほかの言語の場合はフォールバックモードになり、�
 
 **すべてリセット**はメモや最近のサーバー履歴を含む保存データと、対応するサイトキャッシュを削除します。利用規約への同意は保持されます。アンインストール前に保存データを削除する場合は、拡張機能がインストールされている間にリセットしてください。
 
-詳しくは[プライバシーポリシー](PRIVACY.ja.md)と[利用規約](TERMS.ja.md)をご覧ください。拡張機能内のリンクは、表示言語に合った GitHub 上の公開文書を開きます。
+詳しくは[プライバシーポリシー](../privacy/PRIVACY.ja.md)と[利用規約](../terms/TERMS.ja.md)をご覧ください。拡張機能内のリンクは、表示言語に合った GitHub 上の公開文書を開きます。
 
 <a id="troubleshooting-and-feedback"></a>
 
@@ -204,7 +204,7 @@ Roblox がほかの言語の場合はフォールバックモードになり、�
 
 インストールにはリポジトリ内のファイルをそのまま使用します。開発とテストには Node.js を使用します。
 
-**更新のお知らせの編集：** 英語は[UPDATE.md](UPDATE.md)、日本語は[UPDATE.ja.md](UPDATE.ja.md)、ほかの言語は`UPDATE.zh-CN.md`、`UPDATE.zh-TW.md`、`UPDATE.id.md`、`UPDATE.th.md`、`UPDATE.ko.md`で個別に編集します。現在の拡張機能の言語に対応するファイルを読み込み、言語を切り替えると本文も更新します。翻訳がない場合や形式が不正な場合は英語を表示します。各翻訳の`id`を揃えると、言語を変えても既読のお知らせは再表示されません。文面の修正ではIDを維持し、新しいお知らせでは全翻訳を新しいID（例：`1.2.1`）に更新してください。`enabled: false`はその言語のみを無効にし、英語への切り替えも行いません。ビルドは不要で、拡張機能とRobloxページを再読み込みしてください。設定の下部の**更新のお知らせ**から再表示できます。
+**更新のお知らせの編集：** 英語は[UPDATE.md](../updates/UPDATE.md)、日本語は[UPDATE.ja.md](../updates/UPDATE.ja.md)、ほかの言語は`docs/updates/UPDATE.zh-CN.md`、`docs/updates/UPDATE.zh-TW.md`、`docs/updates/UPDATE.id.md`、`docs/updates/UPDATE.th.md`、`docs/updates/UPDATE.ko.md`で個別に編集します。現在の拡張機能の言語に対応するファイルを読み込み、言語を切り替えると本文も更新します。翻訳がない場合や形式が不正な場合は英語を表示します。各翻訳の`id`を揃えると、言語を変えても既読のお知らせは再表示されません。文面の修正ではIDを維持し、新しいお知らせでは全翻訳を新しいID（例：`1.2.1`）に更新してください。`enabled: false`はその言語のみを無効にし、英語への切り替えも行いません。ビルドは不要で、拡張機能とRobloxページを再読み込みしてください。設定の下部の**更新のお知らせ**から再表示できます。
 
 ソースを編集したら、対応する生成ファイルを更新してください。
 
@@ -234,7 +234,7 @@ node --test tests/extension-server-metadata-browser.test.cjs
 
 ## 📜 ライセンスとクレジット
 
-[GNU GPL v3](LICENSE) で提供しています。同梱するサードパーティーコンポーネントにはそれぞれのライセンスと表記が適用されます。[fzstd](src/assets/vendor/fzstd.LICENSE) と[アニメーションプレビューのレンダラー・依存関係](src/assets/animation-preview/vendor/README.md)もご確認ください。
+[GNU GPL v3](../../LICENSE) で提供しています。同梱するサードパーティーコンポーネントにはそれぞれのライセンスと表記が適用されます。[fzstd](../../src/assets/vendor/fzstd.LICENSE) と[アニメーションプレビューのレンダラー・依存関係](../../src/assets/animation-preview/vendor/README.md)もご確認ください。
 
 ---
 

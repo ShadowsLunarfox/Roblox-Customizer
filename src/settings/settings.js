@@ -1950,7 +1950,7 @@
     const suffix = language === 'en' ? '' : `.${language}`;
     for (const link of modal.querySelectorAll('[data-rc-legal-document]')) {
       const file = link.dataset.rcLegalDocument === 'terms' ? 'TERMS' : 'PRIVACY';
-      link.href = `https://github.com/ShadowsLunarfox/Roblox-Customizer/blob/main/${file}${suffix}.md`;
+      link.href = `https://github.com/ShadowsLunarfox/Roblox-Customizer/blob/main/docs/${file.toLowerCase()}/${file}${suffix}.md`;
     }
   }
 

@@ -24,9 +24,9 @@ async function launch(t) {
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost'), file = url.pathname.slice(1);
     response.setHeader('Cache-Control', 'no-store');
-    if (/^UPDATE(?:\.[a-zA-Z-]+)?\.md$/.test(file)) {
+    if (/^docs\/updates\/UPDATE(?:\.[a-zA-Z-]+)?\.md$/.test(file)) {
       requests.push(file);
-      const value = file === 'UPDATE.md' ? markdown : translations.get(file);
+      const value = file === fileFor('en') ? markdown : translations.get(file);
       const send = () => {
         response.setHeader('Content-Type', 'text/plain; charset=utf-8');
         response.statusCode = value === undefined ? 404 : 200; response.end(value || '');
@@ -81,7 +81,7 @@ test('Announcements load each selected language independently, update live, and 
       if (locale !== 'en') setTranslation(locale, source);
     }
     await navigate(''); await browser.waitFor(visible);
-    assert.deepEqual(requests, ['UPDATE.md'], 'English does not fetch unrelated translations');
+    assert.deepEqual(requests, [fileFor('en')], 'English does not fetch unrelated translations');
     for (const locale of LOCALES) {
       await browser.evaluate(`RobloxCustomizerI18n.setLanguage('${locale}')`);
       await browser.waitFor(`document.querySelector('.rc-update-content')?.lang==='${locale}'&&RobloxCustomizerUpdateAnnouncement.available()`);
@@ -132,7 +132,7 @@ test('Missing or invalid translations fall back to English, a disabled locale st
     const before = requests.length;
     await browser.evaluate("RobloxCustomizerI18n.setLanguage('ja')");
     for (let i = 0; requests.length === before && i < 50; i++) await pause(20);
-    assert.equal(requests.at(-1), 'UPDATE.ja.md');
+    assert.equal(requests.at(-1), fileFor('ja'));
     await browser.evaluate("RobloxCustomizerI18n.setLanguage('ko')");
     await browser.waitFor("document.querySelector('.rc-update-content')?.lang==='ko'");
     release('ja'); await pause(250);

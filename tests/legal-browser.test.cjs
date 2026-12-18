@@ -14,7 +14,7 @@ const titles = {
   'zh-CN': { terms: '服务条款', privacy: '隐私政策' },
   'zh-TW': { terms: '服務條款', privacy: '隱私權政策' }
 };
-const policyURL = (type, language) => `https://github.com/ShadowsLunarfox/Roblox-Customizer/blob/main/${type === 'terms' ? 'TERMS' : 'PRIVACY'}${language === 'en' ? '' : '.' + language}.md`;
+const policyURL = (type, language) => `https://github.com/ShadowsLunarfox/Roblox-Customizer/blob/main/docs/${type}/${type === 'terms' ? 'TERMS' : 'PRIVACY'}${language === 'en' ? '' : '.' + language}.md`;
 const scripts = ['src/shared/dialogs.js', 'src/shared/compatibility.js', 'src/shared/runtime.js', 'src/shared/native-labels.js',
   'src/shared/i18n.js', 'src/shared/startup.js', 'src/settings/terms-acceptance.js', 'src/settings/language-warning.js', 'src/settings/settings.js'];
 const styles = ['src/shared/theme.css', 'src/settings/settings.css'];

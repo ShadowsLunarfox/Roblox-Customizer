@@ -1,13 +1,13 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icons/icon-source.png" alt="Roblox Customizer 로고" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="Roblox Customizer 로고" width="96" height="96">
 </p>
 
 <h1 align="center">✨ Roblox Customizer</h1>
 
 <p align="center">
-  <img src="icons/readme-banner.ko.svg" alt="사용자 지정 배경, 반투명 패널과 홈·친구·아바타·게임·서버 도구로 나만의 Roblox를 꾸며 보세요." width="100%">
+  <img src="../../icons/readme-banner.ko.svg" alt="사용자 지정 배경, 반투명 패널과 홈·친구·아바타·게임·서버 도구로 나만의 Roblox를 꾸며 보세요." width="100%">
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/roblox-customizer/docflecekjjcekdcapolmneiomimiboi">
-    <img src="icons/chrome-web-store-button.ko.svg" alt="Chrome 웹 스토어에서 설치" width="252" height="60">
+    <img src="../../icons/chrome-web-store-button.ko.svg" alt="Chrome 웹 스토어에서 설치" width="252" height="60">
   </a>
 </p>
 
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ 미리 보기</strong></summary>
 
 <p align="center">
-  <img src="icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 소개 이미지" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 소개 이미지" width="100%">
 </p>
 
 </details>
@@ -167,7 +167,7 @@ Roblox가 다른 언어를 사용하면 대체 모드로 전환됩니다. 기본
 
 ## 💾 데이터와 백업
 
-설정과 저장된 내용은 이 브라우저에 보관됩니다. Roblox 데이터, 피드, 환율이나 서버 지역을 읽는 기능은 [개인정보 처리방침](PRIVACY.ko.md)에 설명된 관련 서비스에 연결합니다.
+설정과 저장된 내용은 이 브라우저에 보관됩니다. Roblox 데이터, 피드, 환율이나 서버 지역을 읽는 기능은 [개인정보 처리방침](../privacy/PRIVACY.ko.md)에 설명된 관련 서비스에 연결합니다.
 
 | 데이터 | 저장 범위 | 전체 설정 백업 |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ Roblox가 다른 언어를 사용하면 대체 모드로 전환됩니다. 기본
 
 **모두 초기화**는 메모·최근 서버 기록을 포함한 저장 데이터를 삭제하고 지원되는 사이트 캐시를 지웁니다. 약관 동의는 유지됩니다. 제거 전에 저장 데이터를 지우려면 확장 프로그램이 설치된 상태에서 초기화하세요.
 
-자세한 내용은 [개인정보 처리방침](PRIVACY.ko.md)과 [서비스 약관](TERMS.ko.md)을 확인하세요. 확장 프로그램의 정책 링크는 표시 언어에 맞는 GitHub 공개 문서를 엽니다.
+자세한 내용은 [개인정보 처리방침](../privacy/PRIVACY.ko.md)과 [서비스 약관](../terms/TERMS.ko.md)을 확인하세요. 확장 프로그램의 정책 링크는 표시 언어에 맞는 GitHub 공개 문서를 엽니다.
 
 <a id="troubleshooting-and-feedback"></a>
 
@@ -204,7 +204,7 @@ Roblox가 다른 언어를 사용하면 대체 모드로 전환됩니다. 기본
 
 설치에는 저장소에 포함된 파일을 그대로 사용합니다. 개발과 테스트에는 Node.js를 사용합니다.
 
-**업데이트 안내 편집:** 영어는 [UPDATE.md](UPDATE.md), 한국어는 [UPDATE.ko.md](UPDATE.ko.md), 나머지 언어는 `UPDATE.zh-CN.md`, `UPDATE.zh-TW.md`, `UPDATE.id.md`, `UPDATE.ja.md`, `UPDATE.th.md`에서 각각 편집합니다. 현재 확장 프로그램 언어에 맞는 파일만 읽으며 언어를 바꾸면 본문도 갱신합니다. 번역이 없거나 형식이 잘못되면 영어로 표시합니다. 모든 번역에 같은 `id`를 사용하면 언어를 바꿔도 읽은 안내가 다시 뜨지 않습니다. 문구 수정 시 ID를 유지하고 새 안내를 게시할 때는 모든 번역을 `1.2.1` 같은 새 ID로 변경하세요. `enabled: false`는 해당 언어만 끄며 영어로 대체하지 않습니다. 빌드 없이 확장 프로그램과 Roblox를 새로고침하면 됩니다. 설정 하단의 **업데이트 안내**에서 다시 볼 수 있습니다.
+**업데이트 안내 편집:** 영어는 [UPDATE.md](../updates/UPDATE.md), 한국어는 [UPDATE.ko.md](../updates/UPDATE.ko.md), 나머지 언어는 `docs/updates/UPDATE.zh-CN.md`, `docs/updates/UPDATE.zh-TW.md`, `docs/updates/UPDATE.id.md`, `docs/updates/UPDATE.ja.md`, `docs/updates/UPDATE.th.md`에서 각각 편집합니다. 현재 확장 프로그램 언어에 맞는 파일만 읽으며 언어를 바꾸면 본문도 갱신합니다. 번역이 없거나 형식이 잘못되면 영어로 표시합니다. 모든 번역에 같은 `id`를 사용하면 언어를 바꿔도 읽은 안내가 다시 뜨지 않습니다. 문구 수정 시 ID를 유지하고 새 안내를 게시할 때는 모든 번역을 `1.2.1` 같은 새 ID로 변경하세요. `enabled: false`는 해당 언어만 끄며 영어로 대체하지 않습니다. 빌드 없이 확장 프로그램과 Roblox를 새로고침하면 됩니다. 설정 하단의 **업데이트 안내**에서 다시 볼 수 있습니다.
 
 소스를 수정한 뒤 해당 생성 파일을 다시 만드세요.
 
@@ -234,7 +234,7 @@ node --test tests/extension-server-metadata-browser.test.cjs
 
 ## 📜 라이선스와 크레딧
 
-[GNU GPL v3](LICENSE) 라이선스로 제공됩니다. 포함된 타사 구성 요소에는 각자의 라이선스와 고지가 적용됩니다. [fzstd](src/assets/vendor/fzstd.LICENSE)와 [애니메이션 미리 보기 렌더러 및 종속성](src/assets/animation-preview/vendor/README.md)을 참고하세요.
+[GNU GPL v3](../../LICENSE) 라이선스로 제공됩니다. 포함된 타사 구성 요소에는 각자의 라이선스와 고지가 적용됩니다. [fzstd](../../src/assets/vendor/fzstd.LICENSE)와 [애니메이션 미리 보기 렌더러 및 종속성](../../src/assets/animation-preview/vendor/README.md)을 참고하세요.
 
 ---
 

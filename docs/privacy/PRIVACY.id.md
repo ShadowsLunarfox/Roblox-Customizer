@@ -8,7 +8,7 @@ Penerbit: Lunarfox 月狐
 
 Kebijakan ini menjelaskan cara Roblox Customizer menangani informasi. Kebijakan ini mencakup ekstensi browser ini, bukan Roblox, browser, atau layanan pihak ketiga yang memiliki kebijakan masing-masing.
 
-[Ketentuan Layanan](TERMS.id.md)
+[Ketentuan Layanan](../terms/TERMS.id.md)
 
 ## Informasi yang digunakan ekstensi
 
@@ -68,7 +68,7 @@ Pustaka ini berjalan dari paket ekstensi untuk perenderan lokal, dekode sumber d
 
 Data referensi dicantumkan terpisah: Natural Earth 5.1.2 menyediakan batas negara domain publik; RoAvatar menyediakan rig dasar R15 dan mesh komposit berlisensi GPLv3; data Studio API yang diterbitkan Roblox menyediakan kategori properti dan nama enum. React dan React DOM merupakan dependensi kode sumber renderer hulu dan pemberitahuan MIT-nya tetap disertakan; keduanya tidak digunakan sebagai kerangka antarmuka ekstensi ini atau dihitung sebagai pustaka runtime di sini.
 
-Asal dan berkas lisensi tersedia dalam [pemberitahuan dependensi pratinjau animasi](src/assets/animation-preview/vendor/README.md), [pemberitahuan dekoder sumber daya](src/assets/vendor/README.md), dan [pemberitahuan globe](src/servers/globe/NOTICE.txt).
+Asal dan berkas lisensi tersedia dalam [pemberitahuan dependensi pratinjau animasi](../../src/assets/animation-preview/vendor/README.md), [pemberitahuan dekoder sumber daya](../../src/assets/vendor/README.md), dan [pemberitahuan globe](../../src/servers/globe/NOTICE.txt).
 
 - RoAvatar Renderer 1.9.12 (GPL-3.0-only): Membaca model avatar dan animasi untuk pratinjau opsional pada avatar Anda.
 - Three.js 0.185.1 (MIT): Merender adegan 3D, mesh, pencahayaan, dan kamera dengan WebGL.

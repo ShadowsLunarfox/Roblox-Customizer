@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const LOCALES = Object.freeze(['en', 'zh-CN', 'zh-TW', 'id', 'ja', 'th', 'ko']);
-  const fileFor = locale => LOCALES.includes(locale) && locale !== 'en' ? `UPDATE.${locale}.md` : 'UPDATE.md';
+  const fileFor = locale => `docs/updates/${LOCALES.includes(locale) && locale !== 'en' ? `UPDATE.${locale}.md` : 'UPDATE.md'}`;
   // A deliberately small Markdown subset keeps each announcement editable without a build step.
   function metadata(source) {
     if (typeof source !== 'string' || source.length > 128 * 1024) return null;

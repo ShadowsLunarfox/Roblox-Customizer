@@ -300,6 +300,21 @@ html[data-rc-frost-page="catalog"] #content :is(
   }
 }
 
+/* Share the available width so recommendations and included items fit in one row. */
+html[data-rc-frost-page="catalog"] #content :is(
+  #item-list-container-recommendations, #item-list-container-included-items, #item-recommendations-container,
+  #recommendations-container, .recommendations-container
+) :is(.item-list-cards, .recommended-items):where(:not([data-rc-features-disabled], [data-rc-features-disabled] *)) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  padding-bottom: 0 !important;
+  scrollbar-width: none;
+}
+
 /* Clear older section wrappers behind the recommendations component. */
 html[data-rc-ui-active][data-rc-frost-page="catalog"] #content :is(.section, .section-content):not(
   #item-container, #item-details, #item-details-container, .item-details-container,

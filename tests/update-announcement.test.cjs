@@ -25,7 +25,7 @@ test('Each supported language has an independently packaged announcement with ma
         reference.blocks.filter(block => block.type === 'list').map(block => block.items.length), file+' translates every item');
     }
   }
-  for (const locale of ['fr', '../other', null, undefined]) assert.equal(fileFor(locale), 'UPDATE.md');
+  for (const locale of ['fr', '../other', null, undefined]) assert.equal(fileFor(locale), 'docs/updates/UPDATE.md');
 });
 
 test('Announcement Markdown preserves section order and numbered update lists', () => {
