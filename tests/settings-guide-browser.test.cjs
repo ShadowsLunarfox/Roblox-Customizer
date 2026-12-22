@@ -71,7 +71,7 @@ test('First-use guide explains both settings entries, opens real settings, and r
       for (const width of [1280, 320]) {
         await browser.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
         assert.equal(await browser.evaluate(`(()=>{const n=document.querySelector('${guide}'),r=n.getBoundingClientRect();return n.scrollWidth<=n.clientWidth+1&&r.left>=0&&r.right<=innerWidth&&r.height<=innerHeight})()`), true, locale+' at '+width);
-        assert.equal(await browser.evaluate(`document.querySelector('${guide} li:last-child p').textContent===RobloxCustomizerI18n.t("On a Roblox page, click the Roblox Customizer icon in your browser's top-right toolbar.")`), true);
+        assert.equal(await browser.evaluate(`document.querySelector('${guide} li:last-child p').textContent===RobloxCustomizerI18n.t("On a Roblox page, click the ROLUCustomizer icon in your browser's top-right toolbar.")`), true);
         if (process.env.SETTINGS_GUIDE_SCREENSHOTS && locale === 'zh-CN') {
           const shot = await browser.send('Page.captureScreenshot', { format: 'png' });
           fs.writeFileSync(path.join(workspace, `.tmp-settings-guide-${width}.png`), Buffer.from(shot.data, 'base64'));

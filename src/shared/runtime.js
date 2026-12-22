@@ -36,7 +36,7 @@
         if (!done) work.set(key, task);
       } catch (error) {
         work.delete(key);
-        console.warn('Roblox Customizer: Could not update a page feature.', error);
+        console.warn('ROLUCustomizer: Could not update a page feature.', error);
       }
     }
     requestWork();
@@ -49,7 +49,7 @@
 
   function notify(listener) {
     try { listener(); }
-    catch (error) { console.warn('Roblox Customizer: Could not resume a page feature.', error); }
+    catch (error) { console.warn('ROLUCustomizer: Could not resume a page feature.', error); }
   }
 
   function sendMessage(message, callback) {
@@ -64,7 +64,7 @@
     let retryTimer;
     let settled = false;
     let attempt = 0;
-    const readOnly = message.type === 'rc-catalog-item-2d'
+    const readOnly = message.type === 'rc-catalog-item-2d' || message.type === 'rc-item-time' && message.action === 'sale'
       || message.type === 'rc-asset-tools' && ['details', 'content'].includes(message.action);
     const requestPath = globalThis.location?.pathname;
     const promise = new Promise(resolve => {
@@ -76,7 +76,7 @@
         pending.delete(request);
         resolve(response);
         try { callback?.(response); }
-        catch (error) { console.warn('Roblox Customizer: Could not apply a request response.', error); }
+        catch (error) { console.warn('ROLUCustomizer: Could not apply a request response.', error); }
       };
       const request = {
         deadline: Date.now() + duration,

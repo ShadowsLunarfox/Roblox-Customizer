@@ -70,7 +70,7 @@
 .rc-avatar-tools-toolbar > .rc-tools-hint { flex: 1 1 260px; }
 .rc-avatar-tools-toolbar > .rc-tools-actions { flex: 0 1 auto; }
 .rc-avatar-tools-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); align-items: stretch; gap: 14px; min-width: 0; }
-.rc-avatar-tool-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 14px;
+.rc-avatar-tool-card { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 14px;
   border: 1px solid rgb(var(--rc-foreground-rgb,255 255 255) / 14%); border-radius: 11px; background: var(--rc-inset-bg); }
 .rc-avatar-tool-card > h3 { margin: 0; color: var(--rc-text); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.5; }
 .rc-avatar-color-editor { display: grid; grid-template-columns: 84px minmax(0,1fr); align-items: center; gap: 14px; min-width: 0; }
@@ -97,7 +97,7 @@
 #rc-avatar-enhancements .rc-avatar-primary { border-color: transparent; background: var(--rc-accent,#335fff); color: var(--rc-accent-text,#fff); font-weight: 600; }
 #rc-avatar-enhancements .rc-avatar-primary:hover:not(:disabled) { background: var(--rc-accent-hover,#254ddd); }
 #rc-avatar-enhancements .rc-tools-status:not(:empty) { padding: 9px 11px; border: 1px solid var(--rc-control-border); border-radius: 8px; background: var(--rc-inset-bg); }
-@container (max-width:860px) {
+@container (max-width:640px) {
   .rc-avatar-tools-workspace { grid-template-columns: minmax(0,1fr); }
   #rc-avatar-enhancements .rc-avatar-tool-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }

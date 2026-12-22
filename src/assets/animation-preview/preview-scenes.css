@@ -1,0 +1,5 @@
+[data-rc-preview-scene="transparent"]{background:transparent!important}
+[data-rc-preview-scene="studio"]{background:#dce3eb url(scenes/studio.svg) center/cover no-repeat!important}
+[data-rc-preview-scene="park"]{background:#94c5df url(scenes/park.svg) center/cover no-repeat!important}
+[data-rc-preview-scene="sunset"]{background:#df9b91 url(scenes/sunset.svg) center/cover no-repeat!important}
+[data-rc-preview-scene="night"]{background:#172442 url(scenes/night.svg) center/cover no-repeat!important}

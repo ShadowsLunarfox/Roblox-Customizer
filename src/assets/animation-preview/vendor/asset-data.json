@@ -141,6 +141,62 @@
       "source": "public/assets/rbxasset/avatar/compositing/CompositExtraSlot0.mesh",
       "bytes": 817,
       "sha256": "d49a6c4733b1f95242958d0df6489c5eea5872a0c7e181c54c93d74324439d51"
+    },
+    {
+      "id": "134202675113006",
+      "file": "RigR6.rbxm",
+      "source": "public/assets/RigR6.rbxm",
+      "bytes": 10423,
+      "sha256": "45d0d686acac265fd9480ff98773d7fb447a3bd64588332477f3a78ec0c4b958"
+    },
+    {
+      "id": "84927473172716",
+      "file": "rbxasset/avatar/heads/head.mesh",
+      "source": "public/assets/rbxasset/avatar/heads/head.mesh",
+      "bytes": 28789,
+      "sha256": "c192daeba6265e9ab13a6d5132e9f1e496532e51708b1a5cb13e5ae917673976"
+    },
+    {
+      "id": "126076136486265",
+      "file": "rbxasset/textures/face.png",
+      "source": "public/assets/rbxasset/textures/face.png",
+      "bytes": 766,
+      "sha256": "a45ca21d310953cb2bb68608f02b6a24a4ad6f6e833a328cbd4e13328475d692"
+    },
+    {
+      "id": "85617550700848",
+      "file": "rbxasset/avatar/meshes/torso.mesh",
+      "source": "public/assets/rbxasset/avatar/meshes/torso.mesh",
+      "bytes": 2065,
+      "sha256": "1058d5e5bbe7a85cc62e4baae8bb1227a56a544a45c435d4e21dbf07b87bd64d"
+    },
+    {
+      "id": "107015122138989",
+      "file": "rbxasset/avatar/meshes/leftarm.mesh",
+      "source": "public/assets/rbxasset/avatar/meshes/leftarm.mesh",
+      "bytes": 2065,
+      "sha256": "b1f38c5b61e898eca789b077b1667e92cfd074dd0ba59f438ad26b626bfd6f32"
+    },
+    {
+      "id": "111146997566389",
+      "file": "rbxasset/avatar/meshes/rightarm.mesh",
+      "source": "public/assets/rbxasset/avatar/meshes/rightarm.mesh",
+      "bytes": 2065,
+      "sha256": "3dde93395c2e08ffc667429e00db4702ddc76897e9d9dc578ee17b44986ad1f0"
+    },
+    {
+      "id": "90013209978879",
+      "file": "rbxasset/avatar/meshes/leftleg.mesh",
+      "source": "public/assets/rbxasset/avatar/meshes/leftleg.mesh",
+      "bytes": 2065,
+      "sha256": "4720fa1de039ba5730aa5565e86fd3b5ce47d790983866238466f19584e90efe"
+    },
+    {
+      "id": "72388106457735",
+      "file": "rbxasset/avatar/meshes/rightleg.mesh",
+      "source": "public/assets/rbxasset/avatar/meshes/rightleg.mesh",
+      "bytes": 2065,
+      "sha256": "aa9801c634a33213260ba32ac3ba3264153fef3b705be7d9e8a5612eb0cecaba"
     }
   ]
 }

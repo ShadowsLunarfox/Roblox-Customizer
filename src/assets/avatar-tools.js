@@ -3,6 +3,8 @@
   const U=globalThis.RobloxCustomizerToolsUI,C=globalThis.RobloxCustomizerAssetCore;
   const parts=[['headColor3','Head'],['torsoColor3','Torso'],['leftArmColor3','Left arm'],['rightArmColor3','Right arm'],['leftLegColor3','Left leg'],['rightLegColor3','Right leg']];
   let state=null,queued=false;
+  const features=globalThis.RobloxCustomizerFeaturePreferences;
+  const sandboxEnabled=()=>features?features.enabled('showAvatarSandbox'):true;
   const onPage=()=>/^\/my\/avatar(?:\/|$)/i.test(globalThis.RobloxCustomizerRoutes?.pathname()||location.pathname);
   const current=s=>state===s&&s.root.isConnected&&onPage();
   function figure(parent){
@@ -14,10 +16,11 @@
   function refreshFigure(s){for(const [key]of parts){const value=s.colors[key].hex.value;if(/^#[0-9a-f]{6}$/i.test(value)){s.colors[key].picker.value=value;s.figure[key].setAttribute('fill',value);s.colors[key].hex.setCustomValidity('');}else s.colors[key].hex.setCustomValidity(U.t('Invalid body colors.'));}}
   function accessoryFields(s){
     s.refinements.replaceChildren();const item=s.data?.assets.find(a=>String(a.id)===s.accessory.value);s.adjustments={};s.applyAccessory.disabled=!item?.bounds;
+    if(s.advanced)s.advanced.disabled=!item?.bounds;
     if(!item?.bounds){U.el('p','rc-tools-hint',s.refinements,'No adjustable accessories are currently equipped.');return;}
     for(const [group,title]of [['position','Position'],['rotation','Rotation'],['scale','Scale']]){
       const fieldset=U.el('fieldset','',s.refinements);U.el('legend','',fieldset,title);s.adjustments[group]={};
-      for(const axis of ['X','Y','Z']){const label=U.el('label','',fieldset);label.dataset.axis=axis;U.el('span','',label,axis);const input=U.el('input','',label),bound=item.bounds[group][axis];input.type='number';input.inputMode='decimal';input.step='any';input.min=String(bound.min);input.max=String(bound.max);input.title=`${bound.min} – ${bound.max}`;input.value=String(item.meta?.[group]?.[axis]??(group==='scale'?1:0));input.setAttribute('aria-label',`${U.t(title)} ${axis}`);s.adjustments[group][axis]=input;}
+      for(const axis of ['X','Y','Z']){const label=U.el('label','',fieldset);label.dataset.axis=axis;U.el('span','',label,axis);const input=U.el('input','',label),bound=item.bounds[group][axis];input.type='number';input.required=true;input.inputMode='decimal';input.step='any';input.min=String(bound.min);input.max=String(bound.max);input.title=`${bound.min} – ${bound.max}`;input.value=String(item.meta?.[group]?.[axis]??(group==='scale'?1:0));input.setAttribute('aria-label',`${U.t(title)} ${axis}`);s.adjustments[group][axis]=input;}
     }
     U.localize(s.root);
   }
@@ -53,6 +56,7 @@
     const toolbar=U.el('div','rc-avatar-tools-toolbar',s.body);
     U.el('p','rc-tools-hint',toolbar,'Changes apply to your Roblox avatar only after you select Apply.');
     const actions=U.el('div','rc-tools-actions',toolbar);const reload=U.button(actions,'Load current avatar',b=>load(s,b));
+    s.sandbox=U.button(actions,'Open avatar sandbox',b=>U.busy(b,s.status,()=>globalThis.RobloxCustomizerSandboxPage?.open()));s.sandbox.hidden=!sandboxEnabled();
     s.refreshPage=U.button(actions,'Refresh page',()=>location.reload());s.refreshPage.hidden=true;
     const workspace=U.el('div','rc-avatar-tools-workspace',s.body);
     const bodyCard=U.el('section','rc-avatar-tool-card rc-avatar-body-card',workspace);
@@ -71,21 +75,41 @@
     s.accessory=U.el('select','',accessoryLabel);s.accessory.setAttribute('aria-label','Equipped accessory');s.accessory.disabled=true;
     s.refinements=U.el('div','rc-avatar-refinement',accessoryCard);s.accessory.addEventListener('change',()=>accessoryFields(s));
     const accessoryActions=U.el('div','rc-tools-actions rc-avatar-card-actions',accessoryCard);s.applyAccessory=U.button(accessoryActions,'Apply accessory',b=>apply(s,b,'accessory'));s.applyAccessory.classList.add('rc-avatar-primary');s.applyAccessory.disabled=true;
+    s.advanced=U.button(accessoryActions,'Advanced 3D editor',()=>{
+      if(!s.data||!globalThis.RobloxCustomizerAvatarEditor)return;
+      const data=structuredClone(s.data),item=data.assets.find(item=>String(item.id)===s.accessory.value);let draft;
+      if(item?.bounds){const values={};for(const [group,axes]of Object.entries(s.adjustments)){values[group]={};for(const [axis,input]of Object.entries(axes)){
+        if(!input.reportValidity())return;values[group][axis]=Number(input.value);
+      }}draft={assetId:item.id,values:C.refinement(values,item.bounds)};}
+      globalThis.RobloxCustomizerAvatarEditor.open({data,selected:s.accessory.value,draft,save:async changes=>{
+        await U.send({type:'rc-avatar-tools',action:'accessories',userId:data.userId,changes});
+        if(!current(s))return;
+        for(const change of changes){const item=s.data.assets.find(item=>item.id===change.assetId);if(item)item.meta={...item.meta,...change.values};}
+        accessoryFields(s);s.status.textContent=U.t('Saved. Refresh the Roblox page to update its preview.');s.refreshPage.hidden=false;
+      }});
+    });s.advanced.disabled=true;
     U.el('p','rc-tools-hint',s.body,'Available accessories and adjustment limits follow Roblox’s current rules.');
     s.body.append(s.status);
     s.root.addEventListener('toggle',()=>{if(s.root.open&&!s.data&&!reload.disabled)void load(s,reload);});U.localize(s.root);
   }
-  function sync(){if(!onPage()){state?.root.remove();state=null;return;}
-    const native=document.querySelector('#avatar-container, #avatar-editor, [data-testid="avatar-editor"], .avatar-container');
-    const filters=document.querySelector('[data-rc-avatar-categories]')||document.querySelector('#avatar-categories, .avatar-categories, .avatar-tab-container, .avatar-editor-tabs');
-    const before=document.querySelector('[data-rc-avatar-item-column]')||filters;
-    const host=before?.parentElement||native?.parentElement||document.querySelector('#content');if(!host)return;
+  function sync(){if(!onPage()){globalThis.RobloxCustomizerAvatarEditor?.close({force:true});state?.root.remove();state=null;return;}
+    const scope=document.querySelector('#content')||document.querySelector('#container-main, main, [role="main"]');if(!scope)return;
+    const chromeUI='#header, #navigation, #left-navigation-container, .left-nav, .rbx-header, header, [role="banner"], footer, [role="contentinfo"], #chat-container, #rc-settings-overlay, [data-rc-tools-root]';
+    const find=selector=>[scope,...scope.querySelectorAll(selector)].find(node=>node.matches(selector)&&!node.closest(chromeUI));
+    const native=find('#avatar-container, #avatar-editor, [data-testid="avatar-editor"], .avatar-editor, .avatar-editor-container, .avatar-container');
+    const filters=find('[data-rc-avatar-categories]')||find('#avatar-categories, .avatar-categories, .avatar-tab-container, .avatar-editor-tabs');
+    let before=find('[data-rc-avatar-item-column]')||filters;
+    const studio=find('[data-rc-avatar-studio]');
+    if(studio&&before&&studio.contains(before))while(before.parentElement!==studio)before=before.parentElement;
+    const candidate=before?.parentElement||studio||native?.parentElement,host=candidate&&scope.contains(candidate)?candidate:scope;if(host.closest(chromeUI))return;
     if(state&&!state.root.isConnected)state=null;if(!state)mount(host);
     if(before){if(state.root.nextElementSibling!==before)before.before(state.root);}
-    else if(native){if(state.root.nextElementSibling!==native)native.before(state.root);}
+    else if(studio){if(state.root.parentElement!==studio)studio.append(state.root);}
+    else if(native&&native!==scope){if(state.root.nextElementSibling!==native)native.before(state.root);}
     else if(host.firstElementChild!==state.root)host.prepend(state.root);
   }
   function queue(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;observer.disconnect();try{sync();}finally{observer.observe(document,{childList:true,subtree:true});}});}
   const observer=new MutationObserver(records=>{if(records.some(r=>!(r.target instanceof Element?r.target:r.target.parentElement)?.closest('[data-rc-tools-root]')))queue();});
+  features?.onChange(()=>{if(state?.sandbox)state.sandbox.hidden=!sandboxEnabled();});
   observer.observe(document,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',queue,{once:true});addEventListener('popstate',queue);queue();
 });

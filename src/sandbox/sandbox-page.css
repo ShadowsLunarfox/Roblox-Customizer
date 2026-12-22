@@ -1,0 +1,11 @@
+#rc-sandbox-page{position:fixed;top:var(--rc-sandbox-top,64px);left:var(--rc-sandbox-left,16px);right:16px;bottom:16px;z-index:3;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;box-sizing:border-box}
+#rc-sandbox-page>button{display:block;flex:none;align-self:flex-start;margin:0;padding:7px 12px;border:1px solid rgb(var(--rc-foreground-rgb,255 255 255)/20%);border-radius:8px;color:var(--rc-text,#f4f6fb);background:rgb(var(--rc-glass-color,20 22 28)/65%);font:600 12px/1.5 system-ui;cursor:pointer}
+#rc-sandbox-page>button:focus-visible{outline:2px solid var(--rc-focus,#aacaff);outline-offset:2px}
+.rc-sandbox-disabled{padding:24px;border-radius:12px;color:var(--rc-text,#f4f6fb);background:rgb(var(--rc-glass-color,20 22 28)/var(--rc-panel-opacity,.65))}
+#rc-sandbox-page>iframe{color-scheme:var(--rc-color-scheme,normal)}
+#rc-sandbox-page>iframe{display:block;flex:1;width:100%;min-height:0;border:1px solid rgb(var(--rc-foreground-rgb,255 255 255)/14%);border-radius:16px;background:rgb(var(--rc-glass-color,20 22 28)/var(--rc-panel-opacity,.31));-webkit-backdrop-filter:var(--rc-backdrop-filter,blur(var(--rc-glass-blur,18px)) saturate(1.2));backdrop-filter:var(--rc-backdrop-filter,blur(var(--rc-glass-blur,18px)) saturate(1.2))}
+#rc-sandbox-main{margin:64px 24px 24px 190px;min-width:0}
+@media(max-width:767px){#rc-sandbox-main{margin:56px 12px 12px}}
+[data-rc-sandbox-nav] .rc-sandbox-nav-link,a[data-rc-sandbox-nav].rc-sandbox-nav-link{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;text-decoration:none;color:var(--rc-text,inherit)}
+.rc-sandbox-nav-link>svg{width:24px;height:24px;flex:none}.rc-sandbox-nav-label{min-width:0;margin:0;font:inherit;white-space:normal;overflow-wrap:anywhere}
+.rc-sandbox-nav-link:hover{background:var(--rc-control-hover,rgba(128,128,128,.15))}.rc-sandbox-nav-link[aria-current=page]{background:var(--rc-accent,#335fff)!important;color:var(--rc-accent-text,#fff)!important}.rc-sandbox-nav-link:focus-visible{outline:2px solid var(--rc-focus,#aacaff);outline-offset:2px}

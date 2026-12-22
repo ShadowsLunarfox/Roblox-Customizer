@@ -22,7 +22,7 @@
       manual = false;
       watch();
       void chrome.storage.local.set({ [storageKey]: true }).catch(error => {
-        console.warn('Roblox Customizer: Could not remember the update announcement.', error);
+        console.warn('ROLUCustomizer: Could not remember the update announcement.', error);
       });
     }
     current.close(); current.remove();
@@ -42,6 +42,14 @@
       if (block.type === 'list') {
         const list = element(block.ordered ? 'ol' : 'ul');
         list.append(...block.items.map(text => element('li', text))); ui.body.append(list);
+      } else if (block.type === 'image') {
+        const figure = element('figure'), image = element('img');
+        image.alt = block.alt; image.src = chrome.runtime.getURL(block.src);
+        image.loading = 'lazy'; image.decoding = 'async';
+        image.addEventListener('error', () => { image.hidden = true; }, { once: true });
+        figure.append(image);
+        if (block.alt) figure.append(element('figcaption', block.alt));
+        ui.body.append(figure);
       } else ui.body.append(element(block.type === 'heading' ? 'h3' : 'p', block.text));
     }
     ui.body.scrollTop = 0;
@@ -121,7 +129,7 @@
         const source = await response.text();
         return { content: core?.parse(source) || null, disabled: core?.metadata(source)?.enabled === false };
       } catch (error) {
-        console.warn(`Roblox Customizer: Could not load ${file}.`, error);
+        console.warn(`ROLUCustomizer: Could not load ${file}.`, error);
         return { content: null, disabled: false };
       }
     })());
@@ -155,7 +163,7 @@
         else renderContent();
       } catch (error) {
         if (version === loadVersion) { close(); content = null; }
-        console.warn('Roblox Customizer: Could not load the update announcement.', error);
+        console.warn('ROLUCustomizer: Could not load the update announcement.', error);
       } finally {
         if (version === loadVersion) { loading = false; watch(); queue(); notifyReady(); }
       }

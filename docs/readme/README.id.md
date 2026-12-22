@@ -1,10 +1,10 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="../../icons/icon-source.png" alt="Logo Roblox Customizer" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="Logo ROLUCustomizer" width="96" height="96">
 </p>
 
-<h1 align="center">✨ Roblox Customizer</h1>
+<h1 align="center">✨ ROLUCustomizer</h1>
 
 <p align="center">
   <img src="../../icons/readme-banner.id.svg" alt="Personalisasi Roblox dengan latar khusus, panel kaca buram, serta alat untuk Beranda, teman, avatar, game, dan server." width="100%">
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ Pratinjau</strong></summary>
 
 <p align="center">
-  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Pratinjau promosi Roblox Customizer" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Pratinjau promosi ROLUCustomizer" width="100%">
 </p>
 
 </details>
@@ -71,13 +71,13 @@ Untuk pembaruan manual, ganti berkas, pilih **Muat ulang** di halaman pengelolaa
 
 Pada kunjungan pertama, ekstensi meminta Anda menerima Ketentuan Layanan. Persetujuan disimpan di browser ini, termasuk setelah **Reset semua**.
 
-Panduan awal muncul otomatis pada kunjungan pertama ke Roblox, setelah pemberitahuan bahasa dan kompatibilitas selesai. Panduan menjelaskan **roda gigi Roblox → Roblox Customizer** atau **ikon Roblox Customizer di bilah alat browser**, serta menyediakan tombol **Buka pengaturan**. Pengumuman pembaruan muncul setelah panduan; keduanya tidak memerlukan pengaturan dibuka lebih dulu. Penutupan masing-masing diingat secara terpisah; ID pengumuman baru hanya menampilkan pengumuman baru kembali.
+Panduan awal muncul otomatis pada kunjungan pertama ke Roblox, setelah pemberitahuan bahasa dan kompatibilitas selesai. Panduan menjelaskan **roda gigi Roblox → ROLUCustomizer** atau **ikon ROLUCustomizer di bilah alat browser**, serta menyediakan tombol **Buka pengaturan**. Pengumuman pembaruan muncul setelah panduan; keduanya tidak memerlukan pengaturan dibuka lebih dulu. Penutupan masing-masing diingat secara terpisah; ID pengumuman baru hanya menampilkan pengumuman baru kembali.
 
 <a id="quick-start"></a>
 
 ## 🚀 Mulai cepat
 
-Buka Roblox, lalu klik ikon ekstensi di toolbar browser atau **Roblox Customizer** pada menu roda gigi Roblox. Pengaturan disimpan otomatis.
+Buka Roblox, lalu klik ikon ekstensi di toolbar browser atau **ROLUCustomizer** pada menu roda gigi Roblox. Pengaturan disimpan otomatis.
 
 | Kategori pengaturan | Yang dapat dikelola |
 | --- | --- |
@@ -131,6 +131,7 @@ Filter server direset saat halaman dimuat ulang atau ditinggalkan. Lokasi dan ju
 
 ### 🧍 Avatar dan pratinjau animasi
 
+- Pilih **Buka sandbox avatar** di alat avatar atau pengaturan ekstensi untuk membuka [sandbox lokal](https://www.roblox.com/avatar-sandbox) di tab Roblox saat ini. Cari item atau tempel tautan item/bundel, ganti R6/R15, edit warna dan proporsi, urungkan perubahan, dan simpan hingga 20 gaya lokal. Draf pulih setelah penyegaran. Gunakan impor/ekspor JSON sandbox untuk cadangan; gaya sandbox tidak disertakan dalam cadangan pengaturan lengkap. Pratinjau tidak membeli item atau mengubah avatar asli. Ketersediaan sumber daya bergantung pada Roblox.
 - Gunakan pratinjau avatar 3D bawaan Roblox berdampingan dengan pratinjau 2D terpisah, dengan tata letak kategori dan inventaris yang responsif.
 - Buka **Alat avatar** pada **Avatar saya** untuk mengedit enam warna tubuh RGB atau menyesuaikan posisi, rotasi, dan skala aksesori terpasang yang didukung sesuai batas Roblox.
 - Pratinjau perubahan secara lokal, lalu pilih **Terapkan warna** atau **Terapkan aksesori** untuk memperbarui avatar akun yang sedang masuk. Muat ulang halaman untuk memperbarui pratinjau asli Roblox.

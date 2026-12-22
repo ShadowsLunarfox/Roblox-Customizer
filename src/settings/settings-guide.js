@@ -21,7 +21,7 @@
       seen = true;
       watch();
       void chrome.storage.local.set({ [STORAGE_KEY]: true }).catch(error => {
-        console.warn('Roblox Customizer: Could not remember the settings guide.', error);
+        console.warn('ROLUCustomizer: Could not remember the settings guide.', error);
       });
     }
     current.close();
@@ -40,19 +40,19 @@
     dialog.setAttribute('aria-describedby', 'rc-settings-guide-intro');
     const icon = chrome.runtime.getURL('icons/icon-128.png');
     dialog.innerHTML = `
-      <div class="rc-guide-brand"><img src="${icon}" width="36" height="36" alt=""><span translate="no">Roblox Customizer</span></div>
+      <div class="rc-guide-brand"><img src="${icon}" width="36" height="36" alt=""><span translate="no">ROLUCustomizer</span></div>
       <h2 id="rc-settings-guide-title">Find your Customizer settings</h2>
       <p id="rc-settings-guide-intro">Open settings in either of these two ways.</p>
       <ol class="rc-guide-methods" role="list">
         <li>
           <h3><span class="rc-guide-number" aria-hidden="true">1</span><span>From the Roblox website</span></h3>
-          <p>Click the gear in Roblox's top-right corner, then choose Roblox Customizer.</p>
-          <div class="rc-guide-menu-preview" aria-hidden="true"><span class="rc-guide-gear">⚙</span><span>→</span><span class="rc-guide-menu-brand" translate="no"><img src="${icon}" width="24" height="24" alt="">Roblox Customizer</span></div>
+          <p>Click the gear in Roblox's top-right corner, then choose ROLUCustomizer.</p>
+          <div class="rc-guide-menu-preview" aria-hidden="true"><span class="rc-guide-gear">⚙</span><span>→</span><span class="rc-guide-menu-brand" translate="no"><img src="${icon}" width="24" height="24" alt="">ROLUCustomizer</span></div>
         </li>
         <li>
           <h3><span class="rc-guide-number" aria-hidden="true">2</span><span>From your browser toolbar</span></h3>
-          <p>On a Roblox page, click the Roblox Customizer icon in your browser's top-right toolbar.</p>
-          <p class="rc-guide-tip">If the icon is hidden, open your browser's Extensions menu and pin Roblox Customizer.</p>
+          <p>On a Roblox page, click the ROLUCustomizer icon in your browser's top-right toolbar.</p>
+          <p class="rc-guide-tip">If the icon is hidden, open your browser's Extensions menu and pin ROLUCustomizer.</p>
         </li>
       </ol>
       <div class="rc-guide-actions"><button type="button" id="rc-settings-guide-done">Got it</button><button type="button" id="rc-settings-guide-open">Open settings</button></div>`;

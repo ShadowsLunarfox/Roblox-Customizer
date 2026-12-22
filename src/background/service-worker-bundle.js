@@ -35,6 +35,96 @@
 })();
 ;
 
+// src/assets/item-time-core.js
+(function(root){
+  'use strict';
+  const positive=value=>Number.isSafeInteger(value)&&value>0;
+  function timestamp(value){
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value))return null;
+    const time=Date.parse(value);return Number.isFinite(time)?time:null;
+  }
+  function endpoint(value){
+    try{const u=new URL(value);const m=u.pathname.match(/^\/v2\/users\/(\d+)\/inventory(?:\/(\d+))?\/?$/);
+      if(u.protocol!=='https:'||u.hostname!=='inventory.roblox.com'||u.port||u.username||u.password||!m||!positive(Number(m[1])))return null;
+      return{userId:Number(m[1]),assetTypeId:m[2]?Number(m[2]):0,first:!u.searchParams.get('cursor')};
+    }catch{return null;}
+  }
+  function inventoryRows(data){
+    if(!Array.isArray(data?.data)||data.data.length>1000)return null;
+    return data.data.filter(row=>positive(row?.assetId)&&timestamp(row.created)!==null).map(row=>({
+      assetId:row.assetId,date:new Date(timestamp(row.created)).toISOString(),
+      instanceId:positive(row.userAssetId)?String(row.userAssetId):typeof row.collectibleItemInstanceId==='string'?row.collectibleItemInstanceId.slice(0,80):'',
+      serialNumber:positive(row.serialNumber)?row.serialNumber:null
+    }));
+  }
+  function obtained(rows,assetId,{instanceId='',serialNumber=null}={}){
+    let matches=rows.filter(row=>row.assetId===assetId);
+    if(instanceId)matches=matches.filter(row=>row.instanceId===instanceId);
+    else if(positive(serialNumber))matches=matches.filter(row=>row.serialNumber===serialNumber);
+    if(!matches.length)return null;
+    const date=matches.reduce((a,b)=>timestamp(a.date)<timestamp(b.date)?a:b).date;
+    return{date,multiple:!instanceId&&!serialNumber&&matches.length>1};
+  }
+  function countdown(deadline,now){
+    const end=timestamp(deadline);if(end===null||!Number.isFinite(now))return null;
+    let seconds=Math.max(0,Math.ceil((end-now)/1000));const days=Math.floor(seconds/86400);seconds%=86400;
+    const hours=Math.floor(seconds/3600);seconds%=3600;const minutes=Math.floor(seconds/60);seconds%=60;
+    return{days,hours,minutes,seconds,ended:end<=now};
+  }
+  const api=Object.freeze({positive,timestamp,endpoint,inventoryRows,obtained,countdown});
+  root.RobloxCustomizerItemTimeCore=api;if(typeof module==='object')module.exports=api;
+})(globalThis);
+;
+
+// src/background/item-time-background.js
+(function(root){
+  'use strict';
+  const C=root.RobloxCustomizerItemTimeCore,cache=new Map();let csrf='',offset=0;
+  async function post(url,body){
+    const options={method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json',...(csrf?{'x-csrf-token':csrf}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)};
+    let response=await fetch(url,options);
+    if(response.status===403&&response.headers.get('x-csrf-token')){csrf=response.headers.get('x-csrf-token');options.headers['x-csrf-token']=csrf;response=await fetch(url,options);}
+    if(!response.ok)throw Error('Could not load the sale end time.');
+    const server=Date.parse(response.headers.get('date'));if(Number.isFinite(server))offset=server-Date.now();
+    return response.json();
+  }
+  async function deadline(id,itemType){
+    const data=await post('https://catalog.roblox.com/v1/catalog/items/details',{items:[{id,itemType}]});
+    const item=data?.data?.find(value=>value.id===id&&value.itemType===itemType);
+    if(!item)throw Error('Could not load the sale end time.');
+    if(item.isOffSale===true)return null;
+    if(C.timestamp(item.offSaleDeadline)!==null)return new Date(C.timestamp(item.offSaleDeadline)).toISOString();
+    const collectible=item.collectibleItemId;
+    if(typeof collectible==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(collectible)){
+      const items=await post('https://apis.roblox.com/marketplace-items/v1/items/details',{itemIds:[collectible]});
+      const detail=Array.isArray(items)&&items.find(value=>value.collectibleItemId===collectible&&value.itemTargetId===id&&value.itemTargetType===(itemType==='Asset'?1:2));
+      if(detail&&C.timestamp(detail.offSaleDeadline)!==null)return new Date(C.timestamp(detail.offSaleDeadline)).toISOString();
+    }
+    return null;
+  }
+  async function handle(message,sender){
+    if(sender.id!==chrome.runtime.id||(sender.frameId??0)!==0||!C.positive(message.itemId)||!['Asset','Bundle'].includes(message.itemType)||message.action!=='sale')return null;
+    const helper=root.RobloxCustomizerPageContext;
+    let url;try{url=helper?.canResolve(sender)?await helper.resolve(sender):new URL(sender.url);}catch{return null;}
+    if(!url||url.protocol!=='https:'||!['www.roblox.com','roblox.com'].includes(url.hostname))return null;
+    const route=root.RobloxCustomizerRoutes?.pathname(url.pathname)||url.pathname,match=route.match(/^\/(catalog|bundles)\/(\d+)(?:\/|$)/);
+    if(!match||Number(match[2])!==message.itemId||(match[1]==='bundles'?'Bundle':'Asset')!==message.itemType)return null;
+    const key=message.itemType+':'+message.itemId;let entry=cache.get(key);
+    if(!entry||Date.now()-entry.time>30000||message.refresh===true){
+      entry={time:Date.now(),promise:deadline(message.itemId,message.itemType)};cache.set(key,entry);
+      entry.promise.catch(()=>{if(cache.get(key)===entry)cache.delete(key);});
+      if(cache.size>100)cache.delete(cache.keys().next().value);
+    }
+    return{deadline:await entry.promise,serverTime:new Date(Date.now()+offset).toISOString()};
+  }
+  chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+    if(message?.type!=='rc-item-time')return;
+    void handle(message,sender).then(value=>respond(value||{error:'This request does not match the current item page.'}),()=>respond({error:'Could not load the sale end time.'}));return true;
+  });
+  root.RobloxCustomizerItemTimeBackground=Object.freeze({handle});
+})(globalThis);
+;
+
 // src/assets/vendor/fzstd-0.1.1.js
 !function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(['fzstd',f]):(typeof self!='undefined'?self:this).fzstd=f()}(function(){var _e={};"use strict";var r=ArrayBuffer,t=Uint8Array,e=Uint16Array,n=Int16Array,a=Uint32Array,s=Int32Array,i=function(r,e,n){if(t.prototype.slice)return t.prototype.slice.call(r,e,n);(null==e||e<0)&&(e=0),(null==n||n>r.length)&&(n=r.length);var a=new t(n-e);return a.set(r.subarray(e,n)),a},o=function(r,e,n,a){if(t.prototype.fill)return t.prototype.fill.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;++n)r[n]=e;return r},u=function(r,e,n,a){if(t.prototype.copyWithin)return t.prototype.copyWithin.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;)r[e++]=r[n++]};_e.ZstdErrorCode={InvalidData:0,WindowSizeTooLarge:1,InvalidBlockType:2,FSEAccuracyTooHigh:3,DistanceTooFarBack:4,UnexpectedEOF:5};var h=["invalid zstd data","window size too large (>2046MB)","invalid block type","FSE accuracy too high","match distance too far back","unexpected EOF"],f=function(r,t,e){var n=Error(t||h[r]);if(n.code=r,Error.captureStackTrace&&Error.captureStackTrace(n,f),!e)throw n;return n},l=function(r,t,e){for(var n=0,a=0;n<e;++n)a|=r[t++]<<(n<<3);return a},v=function(r,t){return(r[t]|r[t+1]<<8|r[t+2]<<16|r[t+3]<<24)>>>0},c=function(r,e){var n=r[0]|r[1]<<8|r[2]<<16;if(3126568==n&&253==r[3]){var a=r[4],i=a>>5&1,o=a>>2&1,u=3&a,h=a>>6;8&a&&f(0);var c=6-i,b=3==u?4:u,y=l(r,c,b),p=h?1<<h:i,w=l(r,c+=b,p)+(1==h&&256),g=w;if(!i){var d=1<<10+(r[5]>>3);g=d+(d>>3)*(7&r[5])}g>2145386496&&f(1);var m=new t((1==e?w||g:e?0:g)+12);return m[0]=1,m[4]=4,m[8]=8,{b:c+p,y:0,l:0,d:y,w:e&&1!=e?e:m.subarray(12),e:g,o:new s(m.buffer,0,3),u:w,c:o,m:Math.min(131072,g)}}if(25481893==(n>>4|r[3]<<20))return v(r,4)+8;f(0)},b=function(r){for(var t=0;1<<t<=r;++t);return t-1},y=function(a,s,i){var o=4+(s<<3),u=5+(15&a[s]);u>i&&f(3);for(var h=1<<u,l=h,v=-1,c=-1,y=-1,p=h,w=new r(512+(h<<2)),g=new n(w,0,256),d=new e(w,0,256),m=new e(w,512,h),z=512+(h<<1),E=new t(w,z,h),k=new t(w,z+h);v<255&&l>0;){var A=b(l+1),T=o>>3,x=(1<<A+1)-1,F=(a[T]|a[T+1]<<8|a[T+2]<<16)>>(7&o)&x,S=(1<<A)-1,B=x-l-1,I=F&S;if(I<B?(o+=A,F=I):(o+=A+1,F>S&&(F-=B)),g[++v]=--F,-1==F?(l+=F,E[--p]=v):l-=F,!F)do{var U=o>>3;c=(a[U]|a[U+1]<<8)>>(7&o)&3,o+=2,v+=c}while(3==c)}(v>255||l)&&f(0);for(var D=0,M=(h>>1)+(h>>3)+3,W=h-1,O=0;O<=v;++O){var j=g[O];if(j<1)d[O]=-j;else for(y=0;y<j;++y){E[D]=O;do{D=D+M&W}while(D>=p)}}for(D&&f(0),y=0;y<h;++y){var C=d[E[y]]++,H=k[y]=u-b(C);m[y]=(C<<H)-h}return[o+7>>3,{b:u,s:E,n:k,t:m}]},p=function(r,n){var a=0,s=-1,i=new t(292),u=r[n],h=i.subarray(0,256),l=i.subarray(256,268),v=new e(i.buffer,268);if(u<128){var c=y(r,n+1,6),p=c[1],w=c[0]<<3,g=r[n+=u];g||f(0);for(var d=0,m=0,z=p.b,E=z,k=(++n<<3)-8+b(g);!((k-=z)<w);){var A=k>>3;if(h[++s]=p.s[d+=(r[A]|r[A+1]<<8)>>(7&k)&(1<<z)-1],(k-=E)<w)break;h[++s]=p.s[m+=(r[A=k>>3]|r[A+1]<<8)>>(7&k)&(1<<E)-1],z=p.n[d],d=p.t[d],E=p.n[m],m=p.t[m]}++s>255&&f(0)}else{for(s=u-127;a<s;a+=2){var T=r[++n];h[a]=T>>4,h[a+1]=15&T}++n}var x=0;for(a=0;a<s;++a)(I=h[a])>11&&f(0),x+=I&&1<<I-1;var F=b(x)+1,S=1<<F,B=S-x;for(B&B-1&&f(0),h[s++]=b(B)+1,a=0;a<s;++a){var I;++l[h[a]=(I=h[a])&&F+1-I]}var U=new t(S<<1),D=U.subarray(0,S),M=U.subarray(S);for(v[F]=0,a=F;a>0;--a){var W=v[a];o(M,a,W,v[a-1]=W+l[a]*(1<<F-a))}for(v[0]!=S&&f(0),a=0;a<s;++a){var O=h[a];if(O){var j=v[O];o(D,a,j,v[O]=j+(1<<F-O))}}return[n,{n:M,b:F,s:D}]},w=y(new t([81,16,99,140,49,198,24,99,12,33,196,24,99,102,102,134,70,146,4]),0,6)[1],g=y(new t([33,20,196,24,99,140,33,132,16,66,8,33,132,16,66,8,33,68,68,68,68,68,68,68,68,36,9]),0,6)[1],d=y(new t([32,132,16,66,102,70,68,68,68,68,36,73,2]),0,5)[1],m=function(r,t){for(var e=r.length,n=new s(e),a=0;a<e;++a)n[a]=t,t+=1<<r[a];return n},z=new t(new s([0,0,0,0,16843009,50528770,134678020,202050057,269422093]).buffer,0,36),E=m(z,0),k=new t(new s([0,0,0,0,0,0,0,0,16843009,50528770,117769220,185207048,252579084,16]).buffer,0,53),A=m(k,3),T=function(r,t,e){var n=r.length,a=t.length,s=r[n-1],i=(1<<e.b)-1,o=-e.b;s||f(0);for(var u=0,h=e.b,l=(n<<3)-8+b(s)-h,v=-1;l>o&&v<a;){var c=l>>3;t[++v]=e.s[u=(u<<h|(r[c]|r[c+1]<<8|r[c+2]<<16)>>(7&l))&i],l-=h=e.n[u]}l==o&&v+1==a||f(0)},x=function(r,t,e){var n=6,a=t.length+3>>2,s=a<<1,i=a+s;T(r.subarray(n,n+=r[0]|r[1]<<8),t.subarray(0,a),e),T(r.subarray(n,n+=r[2]|r[3]<<8),t.subarray(a,s),e),T(r.subarray(n,n+=r[4]|r[5]<<8),t.subarray(s,i),e),T(r.subarray(n),t.subarray(i),e)},F=function(r,n,a){var s,u=n.b,h=r[u],l=h>>1&3;n.l=1&h;var v=h>>3|r[u+1]<<5|r[u+2]<<13,c=(u+=3)+v;if(1==l){if(u>=r.length)return;return n.b=u+1,a?(o(a,r[u],n.y,n.y+=v),a):o(new t(v),r[u])}if(!(c>r.length)){if(0==l)return n.b=c,a?(a.set(r.subarray(u,c),n.y),n.y+=v,a):i(r,u,c);if(2==l){var m=r[u],F=3&m,S=m>>2&3,B=m>>4,I=0,U=0;F<2?1&S?B|=r[++u]<<4|(2&S&&r[++u]<<12):B=m>>3:(U=S,S<2?(B|=(63&r[++u])<<4,I=r[u]>>6|r[++u]<<2):2==S?(B|=r[++u]<<4|(3&r[++u])<<12,I=r[u]>>2|r[++u]<<6):(B|=r[++u]<<4|(63&r[++u])<<12,I=r[u]>>6|r[++u]<<2|r[++u]<<10)),++u;var D=a?a.subarray(n.y,n.y+n.m):new t(n.m),M=D.length-B;if(0==F)D.set(r.subarray(u,u+=B),M);else if(1==F)o(D,r[u++],M);else{var W=n.h;if(2==F){var O=p(r,u);I+=u-(u=O[0]),n.h=W=O[1]}else W||f(0);(U?x:T)(r.subarray(u,u+=I),D.subarray(M),W)}var j=r[u++];if(j){255==j?j=32512+(r[u++]|r[u++]<<8):j>127&&(j=j-128<<8|r[u++]);var C=r[u++];3&C&&f(0);for(var H=[g,d,w],L=2;L>-1;--L){var Z=C>>2+(L<<1)&3;if(1==Z){var q=new t([0,0,r[u++]]);H[L]={s:q.subarray(2,3),n:q.subarray(0,1),t:new e(q.buffer,0,1),b:0}}else 2==Z?(u=(s=y(r,u,9-(1&L)))[0],H[L]=s[1]):3==Z&&(n.t||f(0),H[L]=n.t[L])}var G=n.t=H,J=G[0],K=G[1],N=G[2],P=r[c-1];P||f(0);var Q=(c<<3)-8+b(P)-N.b,R=Q>>3,V=0,X=(r[R]|r[R+1]<<8)>>(7&Q)&(1<<N.b)-1,Y=(r[R=(Q-=K.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<K.b)-1,$=(r[R=(Q-=J.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<J.b)-1;for(++j;--j;){var _=N.s[X],rr=N.n[X],tr=J.s[$],er=J.n[$],nr=K.s[Y],ar=K.n[Y],sr=1<<nr,ir=sr+((r[R=(Q-=nr)>>3]|r[R+1]<<8|r[R+2]<<16|r[R+3]<<24)>>>(7&Q)&sr-1);R=(Q-=k[tr])>>3;var or=A[tr]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<k[tr])-1);R=(Q-=z[_])>>3;var ur=E[_]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<z[_])-1);if(R=(Q-=rr)>>3,X=N.t[X]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<rr)-1),R=(Q-=er)>>3,$=J.t[$]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<er)-1),R=(Q-=ar)>>3,Y=K.t[Y]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<ar)-1),ir>3)n.o[2]=n.o[1],n.o[1]=n.o[0],n.o[0]=ir-=3;else{var hr=ir-(0!=ur);hr?(ir=3==hr?n.o[0]-1:n.o[hr],hr>1&&(n.o[2]=n.o[1]),n.o[1]=n.o[0],n.o[0]=ir):ir=n.o[0]}for(L=0;L<ur;++L)D[V+L]=D[M+L];M+=ur;var fr=(V+=ur)-ir;if(fr<0){var lr=-fr,vr=n.e+fr;for(lr>or&&(lr=or),L=0;L<lr;++L)D[V+L]=n.w[vr+L];V+=lr,or-=lr,fr=0}for(L=0;L<or;++L)D[V+L]=D[fr+L];V+=or}if(V!=M)for(;M<D.length;)D[V++]=D[M++];else V=D.length;a?n.y+=V:D=i(D,0,V)}else if(a){if(n.y+=B,M)for(L=0;L<B;++L)D[L]=D[M+L]}else M&&(D=i(D,M));return n.b=c,D}f(2)}},S=function(r,e){if(1==r.length)return r[0];for(var n=new t(e),a=0,s=0;a<r.length;++a){var i=r[a];n.set(i,s),s+=i.length}return n};function B(r,t){for(var e=[],n=+!t,a=0,s=0;r.length;){var i=c(r,n||t);if("object"==typeof i){for(n?(t=null,i.w.length==i.u&&(e.push(t=i.w),s+=i.u)):(e.push(t),i.e=0);!i.l;){var o=F(r,i,t);o||f(5),t?i.e=i.y:(e.push(o),s+=o.length,u(i.w,0,o.length),i.w.set(o,i.w.length-o.length))}a=i.b+4*i.c}else a=i;r=r.subarray(a)}return S(e,s)}_e.decompress=B;var I=function(){function r(r){this.ondata=r,this.c=[],this.l=0,this.z=0}return r.prototype.push=function(r,e){if("number"==typeof this.s){var n=Math.min(r.length,this.s);r=r.subarray(n),this.s-=n}var a=r.length+this.l;if(!this.s){if(e){if(!a)return void this.ondata(new t(0),!0);a<5&&f(5)}else if(a<18)return this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),"number"==typeof(this.s=c(r)))return this.push(r,e)}if("number"!=typeof this.s){if(a<(this.z||3))return e&&f(5),this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),!this.z&&a<(this.z=2&r[this.s.b]?4:3+(r[this.s.b]>>3|r[this.s.b+1]<<5|r[this.s.b+2]<<13)))return e&&f(5),this.c.push(r),void(this.l=a);for(this.z=0;;){var s=F(r,this.s);if(!s){e&&f(5);var i=r.subarray(this.s.b);return this.s.b=0,this.c.push(i),void(this.l+=i.length)}if(this.ondata(s,!1),u(this.s.w,0,s.length),this.s.w.set(s,this.s.w.length-s.length),this.s.l){var o=r.subarray(this.s.b);return this.s=4*this.s.c,void this.push(o,e)}}}else e&&f(5)},r}();_e.Decompress=I;return _e})
 ;
@@ -300,12 +390,20 @@
       if(core.colorKeys.some(key=>!colors[key]))throw Error('This avatar format is not supported by the editor.');
       const result=await post('https://avatar.roblox.com/v2/avatar/set-body-colors',Object.fromEntries(Object.entries({...colors,...patch}).map(([key,value])=>[key,value.slice(1)])));
       if(result.success===false)throw Error('Roblox could not apply the avatar changes.');
-    }else if(message.action==='accessory'){
+    }else if(message.action==='accessory'||message.action==='accessories'){
       const assets=current.assets;if(!Array.isArray(assets))throw Error('This avatar format is not supported by the editor.');
-      const target=assets.find(a=>a.id===message.assetId);if(!target)throw Error('The accessory is no longer equipped. Reload the editor.');
-      const rules=await request('https://avatar.roblox.com/v1/avatar-rules',{credentials:'omit'}),patch=core.refinement(message.values,core.boundsFor(rules,target.assetType?.id));
+      const changes=message.action==='accessories'?message.changes:[{assetId:message.assetId,values:message.values}];
+      const rules=await request('https://avatar.roblox.com/v1/avatar-rules',{credentials:'omit'});
+      const patches=changes.map(change=>{
+        const target=assets.find(a=>a.id===change.assetId);if(!target)throw Error('The accessory is no longer equipped. Reload the editor.');
+        return {assetId:change.assetId,values:core.refinement(change.values,core.boundsFor(rules,target.assetType?.id))};
+      });
       const wearing=assets.map(a=>({id:a.id,...(a.meta?{meta:a.meta}:{})}));
-      const item=wearing.find(a=>a.id===message.assetId);item.meta={...item.meta,...patch};
+      for(const patch of patches){const item=wearing.find(a=>a.id===patch.assetId);item.meta={...item.meta,...patch.values};}
+      if(message.action==='accessories'){
+        const latest=await request('https://users.roblox.com/v1/users/authenticated');
+        if(latest.id!==message.userId)throw Error('Your Roblox account changed. Reload the editor.');
+      }
       const result=await post('https://avatar.roblox.com/v2/avatar/set-wearing-assets',{assets:wearing});
       if(result.success===false)throw Error('Roblox could not apply the avatar changes.');
     }else throw Error('Invalid avatar action.');
@@ -334,9 +432,11 @@
     }
     if(message.type==='rc-avatar-tools'&&/^\/my\/avatar(?:\/|$)/.test(route)){
       if(message.action==='load')return avatar();
-      if(!['colors','accessory'].includes(message.action))return null;
+      if(!['colors','accessory','accessories'].includes(message.action))return null;
       if(message.action==='colors')core.colors(message.colors);
       if(message.action==='accessory'&&!core.id(message.assetId))return null;
+      if(message.action==='accessories'&&(!Array.isArray(message.changes)||!message.changes.length||message.changes.length>100
+        ||message.changes.some(change=>!core.id(change?.assetId))||new Set(message.changes.map(change=>change.assetId)).size!==message.changes.length))return null;
       const work=mutation.then(()=>editAvatar(message));mutation=work.catch(()=>{});return work;
     }
     return null;
@@ -361,9 +461,16 @@
     try{
       if(sender.id!==chrome.runtime.id||!(sender.frameId>0))return null;
       const frame=new URL(sender.url),page=new URL(sender.tab?.url);
-      if(frame.protocol!=='chrome-extension:'||frame.hostname!==chrome.runtime.id||frame.pathname!=='/src/assets/animation-preview/renderer.html')return null;
+      if(frame.protocol!=='chrome-extension:'||frame.hostname!==chrome.runtime.id)return null;
       if(page.protocol!=='https:'||!['www.roblox.com','roblox.com'].includes(page.hostname))return null;
       const pathname=root.RobloxCustomizerRoutes?.pathname(page.pathname)||page.pathname;
+      if(frame.pathname==='/src/assets/animation-preview/accessory-editor.html'){
+        const userId=Number(frame.searchParams.get('userId'));
+        return message.type==='rc-avatar-editor-preview'&&/^\/my\/avatar(?:\/|$)/.test(pathname)
+          &&positive(userId)&&message.userId===userId&&frame.searchParams.getAll('userId').length===1
+          &&message.assetId===undefined&&message.bundleId===undefined?{id:userId,itemType:'Editor'}:null;
+      }
+      if(frame.pathname!=='/src/assets/animation-preview/renderer.html'||message.type==='rc-avatar-editor-preview')return null;
       const match=pathname.match(/^\/(bundles|catalog)\/(\d+)(?:\/|$)/),id=Number(match?.[2]);
       const itemType=match?.[1]==='catalog'?'Asset':'Bundle',key=itemType==='Asset'?'assetId':'bundleId',other=itemType==='Asset'?'bundleId':'assetId';
       return positive(id)&&id===message[key]&&message[other]===undefined&&frame.searchParams.getAll(key).length===1
@@ -427,8 +534,25 @@
   }
   async function handle(message,sender){
     const source=context(message,sender);if(!source)return null;
-    if(message.action==='load')return load(source.id,source.itemType);
+    if(message.action==='load'){
+      if(source.itemType!=='Editor')return load(source.id,source.itemType);
+      const user=await json('https://users.roblox.com/v1/users/authenticated');
+      if(user.id!==source.id)throw Error('Your Roblox account changed. Reload the editor.');
+      const [avatar,rules]=await Promise.all([
+        json('https://avatar.roblox.com/v4/avatar?selectionTypes=0&selectionTypes=1&selectionTypes=2&selectionTypes=3&selectionTypes=4&selectionTypes=5&selectionTypes=6'),
+        json('https://avatar.roblox.com/v1/avatar-rules')
+      ]);
+      const current=await json('https://users.roblox.com/v1/users/authenticated');
+      if(current.id!==user.id)throw Error('Your Roblox account changed. Reload the editor.');
+      const assets=(avatar.avatarModel||avatar.outfitModel)?.assets;
+      if(!Array.isArray(assets))throw Error('Could not load the avatar preview. Try again.');
+      return {userId:user.id,avatar,assets:assets.map(asset=>({id:Number(asset.id),name:asset.name,meta:asset.meta||{},
+        bounds:root.RobloxCustomizerAssetCore.boundsFor(rules,asset.assetType?.id)})).filter(asset=>asset.bounds)};
+    }
     if(message.action!=='fetch')return null;
+    return fetchResource(message);
+  }
+  async function fetchResource(message){
     const method=message.method||'GET',rule=allowedRequest(message.url,method,message.body);if(!rule)throw Error('This preview request is not supported.');
     const headers={};for(const [name,value]of Object.entries(message.headers||{}))if(/^(?:accept|roblox-assetformat)$/i.test(name)&&typeof value==='string'&&value.length<200)headers[name]=value;
     if(rule.json){headers['content-type']='application/json';if(csrf)headers['x-csrf-token']=csrf;}
@@ -437,11 +561,341 @@
     return {status:result.status,mime:result.mime,base64:btoa(text)};
   }
   chrome.runtime.onMessage.addListener((message,sender,respond)=>{
-    if(message?.type!=='rc-animation-preview')return;
+    if(!['rc-animation-preview','rc-avatar-editor-preview'].includes(message?.type))return;
     if(!context(message,sender))return;
     handle(message,sender).then(respond,error=>respond({error:error.message||'Could not load the avatar preview. Try again.'}));return true;
   });
-  root.RobloxCustomizerAnimationPreviewBackground=Object.freeze({handle,allowedRequest,context});
+  root.RobloxCustomizerAnimationPreviewBackground=Object.freeze({handle,allowedRequest,context,fetchResource});
+})(globalThis);
+;
+
+// src/sandbox/sandbox-core.js
+(function (root) {
+  'use strict';
+  const key = 'rcAvatarSandboxDraft', presetsKey = 'rcAvatarSandboxPresets';
+  const wearable = new Set([2,8,11,12,17,18,19,27,28,29,30,31,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,64,65,66,67,68,69,70,71,72,76,77,78,79,88,89,90]);
+  const single = new Set([2,11,12,17,18,19,27,28,29,30,31,48,49,50,51,52,53,54,55,56,76,77,78,79]);
+  const colorKeys = ['headColor3','torsoColor3','leftArmColor3','rightArmColor3','leftLegColor3','rightLegColor3'];
+  const scaleKeys = ['height','width','head','depth','proportion','bodyType'];
+  const positive = value => Number.isSafeInteger(Number(value)) && Number(value) > 0;
+  const clone = value => JSON.parse(JSON.stringify(value));
+  function reference(value, kind = 'Asset') {
+    const text = String(value).trim();
+    if (/^\d+$/.test(text) && positive(text)) return { id: Number(text), itemType: kind === 'Bundle' ? 'Bundle' : 'Asset' };
+    try {
+      const url = new URL(text), match = url.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(catalog|bundles)\/(\d+)(?:\/|$)/i);
+      if (url.protocol === 'https:' && ['www.roblox.com','roblox.com'].includes(url.hostname) && !url.username && !url.password && match && positive(match[2]))
+        return { id: Number(match[2]), itemType: match[1].toLowerCase() === 'bundles' ? 'Bundle' : 'Asset' };
+    } catch { /* A reference must be an ID or a Roblox item URL. */ }
+    throw Error('Enter a Roblox item link or ID.');
+  }
+  function userReference(value) {
+    if (typeof value !== 'string' || value.length > 300) throw Error('Enter a Roblox username or profile link.');
+    const text = value.trim();
+    if (/^@?[a-z\d_]{1,20}$/i.test(text)) return {username:text.replace(/^@/,'')};
+    try {
+      const url = new URL(/^(?:www\.)?roblox\.com\//i.test(text) ? 'https://' + text : text);
+      const match = url.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?users\/(\d+)\/profile\/?$/i);
+      if (url.protocol === 'https:' && ['www.roblox.com','roblox.com'].includes(url.hostname) && !url.port && !url.username && !url.password && match && positive(match[1])) return {id:Number(match[1])};
+    } catch { /* Only Roblox profile URLs and exact usernames are accepted. */ }
+    throw Error('Enter a Roblox username or profile link.');
+  }
+  function asset(value) {
+    const type = Number(value?.assetType?.id ?? value?.assetType);
+    if (!positive(value?.id) || !wearable.has(type)) throw Error('This item cannot be worn in the sandbox.');
+    const result = { id: Number(value.id), name: String(value.name || value.id).slice(0,200), assetType: { id: type } };
+    if (value.supportsHeadShapes === true) result.supportsHeadShapes = true;
+    if (value.meta && typeof value.meta === 'object') {
+      const meta = {};
+      if (Number.isInteger(value.meta.order) && value.meta.order >= 0 && value.meta.order <= 100) meta.order = value.meta.order;
+      for (const [group, min, max] of [['position',-10,10],['rotation',-360,360],['scale',.1,5]]) {
+        if (!value.meta[group]) continue;
+        const axes = {};
+        for (const axis of ['X','Y','Z']) {
+          const number = value.meta[group][axis] ?? value.meta[group][axis.toLowerCase()];
+          if (typeof number !== 'number' || !Number.isFinite(number) || number < min || number > max) throw Error('Invalid sandbox file.');
+          axes[axis] = number;
+        }
+        meta[group] = axes;
+      }
+      if (typeof value.meta.headShape === 'string' && value.meta.headShape.length <= 100) meta.headShape = value.meta.headShape;
+      if (typeof value.meta.staticFacialAnimation === 'boolean') meta.staticFacialAnimation = value.meta.staticFacialAnimation;
+      result.meta = meta;
+    }
+    return result;
+  }
+  function blank() {
+    return { version: 1, name: 'Sandbox outfit', avatar: { playerAvatarType: 'R15', assets: [], scale: {height:1,width:1,head:1,depth:1,proportion:0,bodyType:0},
+      bodyColor3s: {headColor3:'F2C75C',torsoColor3:'5786DA',leftArmColor3:'F2C75C',rightArmColor3:'F2C75C',leftLegColor3:'6C9875',rightLegColor3:'6C9875'} } };
+  }
+  function normalize(value) {
+    if (!value || value.version !== 1 || !value.avatar || !Array.isArray(value.avatar.assets) || value.avatar.assets.length > 100) throw Error('Invalid sandbox file.');
+    const result = blank(), avatar = value.avatar;
+    if (!['R6','R15'].includes(avatar.playerAvatarType)) throw Error('Invalid sandbox file.');
+    result.name = String(value.name || 'Sandbox outfit').slice(0,80); result.avatar.playerAvatarType = avatar.playerAvatarType;
+    const ids = new Set();
+    result.avatar.assets = avatar.assets.map(item => { const clean = asset(item); if (ids.has(clean.id)) throw Error('Invalid sandbox file.'); ids.add(clean.id); return clean; });
+    for (const part of colorKeys) {
+      const color = String(avatar.bodyColor3s?.[part] || result.avatar.bodyColor3s[part]).replace(/^#/,'');
+      if (!/^[a-f\d]{6}$/i.test(color)) throw Error('Invalid sandbox file.');
+      result.avatar.bodyColor3s[part] = color.toUpperCase();
+    }
+    for (const part of scaleKeys) {
+      const number = avatar.scale?.[part] ?? result.avatar.scale[part], min = ['bodyType','proportion'].includes(part) ? 0 : .5;
+      if (typeof number !== 'number' || !Number.isFinite(number) || number < min || number > (min ? 2 : 1)) throw Error('Invalid sandbox file.');
+      result.avatar.scale[part] = number;
+    }
+    return result;
+  }
+  function equip(draft, items) {
+    const next = normalize(draft);
+    for (const value of items) {
+      const item = asset(value), type = item.assetType.id;
+      if (next.avatar.assets.some(current => current.id === item.id)) continue;
+      next.avatar.assets = next.avatar.assets.filter(current => !(single.has(type) && current.assetType.id === type)
+        && !([17,79].includes(type) && [17,79,78].includes(current.assetType.id)));
+      if (type >= 64 && type <= 77) item.meta = { ...item.meta, order: next.avatar.assets.filter(current => current.meta?.order !== undefined).length + 1 };
+      next.avatar.assets.push(item);
+    }
+    return normalize(next);
+  }
+  // Catalog v2 accepts repeated type IDs. Keep UI choices and request validation
+  // together; legacy CommunityCreations/Collectibles categories no longer work.
+  const catalogGroups = {
+    11: [[54,'Hats',[8]], [20,'Hair',[41]], [21,'Face accessories',[42]], [22,'Neck accessories',[43]], [23,'Shoulder accessories',[44]], [24,'Front accessories',[45]], [25,'Back accessories',[46]], [26,'Waist accessories',[47]], [5,'Gear',[19]]],
+    3: [[58,'T-Shirts',[64]], [59,'Shirts',[65]], [60,'Pants',[66]], [61,'Jackets',[67]], [62,'Sweaters',[68]], [63,'Shorts',[69]], [65,'Dresses & skirts',[72]], [64,'Shoes',[],[3]], [55,'Classic T-Shirts',[2]], [56,'Classic shirts',[11]], [57,'Classic pants',[12]]],
+    4: [[37,'Full bodies',[],[1]], [66,'Dynamic heads',[],[4]], [15,'Classic heads',[17]], [10,'Classic faces',[18]]],
+    12: [[38,'Animation bundles',[],[2]]]
+  };
+  const catalogTypes = category => category === 1 ? {assets:[...wearable],bundles:[1,2,3,4]} : category === 12
+    ? {assets:[48,49,50,51,52,53,54,55,56],bundles:[2]}
+    : {assets:catalogGroups[category].flatMap(row=>row[2]),bundles:catalogGroups[category].flatMap(row=>row[3] || [])};
+  function catalogQuery(message) {
+    const {keyword,category,cursor='',subcategory=0,source='all',ownership='all',sort=0,period=5,limited=false,onSale=false,minPrice=null,maxPrice=null} = message;
+    const price = value => value === null || Number.isInteger(value) && value >= 0 && value <= 2147483647;
+    if (typeof keyword !== 'string' || keyword.length > 100 || ![1,3,4,11,12].includes(category)
+      || typeof cursor !== 'string' || cursor.length > 2000 || !['all','ugc','roblox'].includes(source) || !['all','owned','unowned'].includes(ownership)
+      || ![0,1,2,3,4,5].includes(sort) || ![1,3,4,5].includes(period)
+      || typeof limited !== 'boolean' || typeof onSale !== 'boolean' || !price(minPrice) || !price(maxPrice)
+      || minPrice !== null && maxPrice !== null && minPrice > maxPrice) throw Error('Invalid sandbox search.');
+    const rows = category === 1 ? Object.values(catalogGroups).flat() : catalogGroups[category];
+    const row = subcategory === 0 ? null : rows.find(row=>row[0] === subcategory);
+    if (subcategory !== 0 && !row) throw Error('Invalid sandbox search.');
+    const types = row ? {assets:row[2],bundles:row[3] || []} : catalogTypes(category);
+    const url = new URL('https://catalog.roblox.com/v2/search/items/details');
+    for (const id of types.assets) url.searchParams.append('AssetTypeIds',String(id));
+    for (const id of types.bundles) url.searchParams.append('BundleTypeIds',String(id));
+    for (const [key,value] of Object.entries({Keyword:keyword,SortType:sort,Limit:30,IncludeNotForSale:!onSale,Cursor:cursor})) url.searchParams.set(key,String(value));
+    if ([1,2].includes(sort)) url.searchParams.set('SortAggregation',String(period));
+    if (limited) url.searchParams.set('SalesTypeFilter','2');
+    if (source === 'roblox') { url.searchParams.set('CreatorType','1'); url.searchParams.set('CreatorTargetId','1'); }
+    if (minPrice !== null) url.searchParams.set('MinPrice',String(minPrice));
+    if (maxPrice !== null) url.searchParams.set('MaxPrice',String(maxPrice));
+    return url;
+  }
+  function catalogSource(item) {
+    const user = ['User',1].includes(item.creatorType), group = ['Group',2].includes(item.creatorType);
+    return positive(item.creatorTargetId) && (user || group) ? user && Number(item.creatorTargetId) === 1 ? 'roblox' : 'ugc' : '';
+  }
+  const catalogLimited = item => (item.itemRestrictions || []).some(flag=>['Limited','LimitedUnique','Collectible',2,3,9].includes(flag));
+  function catalogListing(item) {
+    const restrictions = Array.isArray(item.itemRestrictions) ? item.itemRestrictions : [];
+    const limitedIcon = restrictions.some(flag=>['LimitedUnique','Collectible',2,9].includes(flag)) ? 'unique' : restrictions.some(flag=>['Limited',3].includes(flag)) ? 'limited' : '';
+    const valid = value => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+    const state = String(item.priceStatus || (item.isOffSale===true?'OffSale':'')).replace(/[\s_-]/g,'').toLowerCase();
+    const unavailable = ['offsale','notforsale','noresellers'].includes(state);
+    const soldOut = !!limitedIcon && item.unitsAvailableForConsumption === 0;
+    const primary = !unavailable && !soldOut && valid(item.price) ? item.price : !unavailable && !soldOut && state === 'free' ? 0 : null;
+    // Zero resale fields are sentinels, not free offers. An off-sale item's
+    // historical listing price must never replace its current reseller price.
+    const offers = item.hasResellers !== false && (!unavailable || item.hasResellers === true)
+      ? [item.lowestPrice,item.lowestResalePrice].filter(value=>valid(value) && value > 0) : [];
+    const resale = limitedIcon && offers.length ? Math.min(...offers) : null;
+    const useResale = resale !== null && (primary === null || resale < primary);
+    const price = useResale ? resale : primary;
+    const priceKind = price !== null ? price === 0 ? 'free' : useResale ? 'resale' : 'sale' : state === 'noresellers' || soldOut && item.hasResellers === false ? 'no-resellers' : unavailable ? 'off-sale' : 'unavailable';
+    return {price,priceKind,limitedIcon};
+  }
+  function equippedTotal(assets,details){
+    let total=0,missing=0;const groups=new Map();
+    for(const item of assets){
+      const info=details.get(Number(item.id)),purchase=info?.purchase;
+      const offer=purchase&&positive(purchase.id)&&['Asset','Bundle'].includes(purchase.itemType)?`${purchase.itemType}:${Number(purchase.id)}`:`Asset:${Number(item.id)}`;
+      const group=groups.get(offer)||{count:0,price:null};group.count++;
+      if(info&&Number.isSafeInteger(info.price)&&info.price>=0)group.price=group.price===null?info.price:Math.min(group.price,info.price);
+      groups.set(offer,group);
+    }
+    for(const group of groups.values())if(group.price===null||!Number.isSafeInteger(total+group.price))missing+=group.count;else total+=group.price;
+    return{total,missing};
+  }
+  const api = Object.freeze({ key, presetsKey, wearable, colorKeys, scaleKeys, positive, reference, userReference, asset, blank, normalize, equip, clone, catalogGroups, catalogQuery, catalogSource, catalogLimited, catalogListing, equippedTotal });
+  root.RobloxCustomizerSandboxCore = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(globalThis);
+;
+
+// src/background/sandbox-background.js
+(function (root) {
+  'use strict';
+  const C = root.RobloxCustomizerSandboxCore, page = '/src/sandbox/sandbox.html';
+  const positive = C.positive;
+  const detailCache=new Map(),bundleParts=new Set([17,27,28,29,30,31,48,49,50,51,52,53,54,55,56,78,79]);
+  let csrf='';
+  const ownershipCache=new Map();
+  async function signedInUser(){const user=await json('https://users.roblox.com/v1/users/authenticated',{},8000,'','Sign in to check owned items.');if(!positive(user.id))throw Error('Sign in to check owned items.');return Number(user.id);}
+  async function ownedItems(items,userId){
+    let index=0,failed=false;const deadline=Date.now()+12000;
+    const result=items.map(item=>({...item}));
+    await Promise.all(Array.from({length:Math.min(6,result.length)},async()=>{
+      while(index<result.length){
+        const item=result[index++],key=`${userId}:${item.itemType}:${item.id}`,cached=ownershipCache.get(key);
+        if(cached&&cached.expires>Date.now()){item.owned=cached.owned;continue;}
+        if(Date.now()>deadline){failed=true;continue;}
+        try{
+          const owned=await json(`https://inventory.roblox.com/v1/users/${userId}/items/${item.itemType}/${item.id}/is-owned`,{},3500);
+          if(typeof owned!=='boolean')throw Error();item.owned=owned;
+          ownershipCache.set(key,{owned,expires:Date.now()+30000});
+        }catch{failed=true;}
+      }
+    }));
+    while(ownershipCache.size>1000)ownershipCache.delete(ownershipCache.keys().next().value);
+    if(failed)throw Error('Could not check item ownership. Please try again.');
+    return result;
+  }
+  function context(sender) {
+    try {
+      if (sender.id !== chrome.runtime.id || !(sender.frameId > 0)) return false;
+      const url = new URL(sender.url), tab = new URL(sender.tab?.url);
+      const pathname = root.RobloxCustomizerRoutes?.pathname(tab.pathname) || tab.pathname;
+      return url.protocol === 'chrome-extension:' && url.hostname === chrome.runtime.id && url.pathname === page
+        && tab.protocol === 'https:' && ['www.roblox.com','roblox.com'].includes(tab.hostname) && /^\/avatar-sandbox\/?$/.test(pathname);
+    } catch { return false; }
+  }
+  async function json(url,options={},timeout=20000,notFound='',unauthorized='Sign in to Roblox to import your avatar.') {
+    const init={...options,credentials:'include',redirect:'error',signal:AbortSignal.timeout(timeout)};
+    let response = await fetch(url,init);
+    if(url==='https://catalog.roblox.com/v1/catalog/items/details'&&options.method==='POST'&&response.status===403&&response.headers.get('x-csrf-token')){
+      csrf=response.headers.get('x-csrf-token');await response.body?.cancel().catch(()=>{});
+      response=await fetch(url,{...init,headers:{...init.headers,'x-csrf-token':csrf}});
+    }
+    if (!response.ok) throw Error(notFound && [400,404].includes(response.status) ? notFound : response.status === 401 ? unauthorized : response.status === 429 ? 'Roblox is busy. Please try again shortly.' : 'Could not load sandbox items.');
+    return response.json();
+  }
+  const imageURL = value => { try { const url = new URL(value); return url.protocol === 'https:' && /^(?:[a-z0-9-]+\.)?rbxcdn\.com$/i.test(url.hostname) ? url.href : ''; } catch { return ''; } };
+  async function thumbnails(items) {
+    const images = {};
+    await Promise.all(['Asset','Bundle'].map(async kind => {
+      const ids = items.filter(item => item.itemType === kind).map(item => item.id); if (!ids.length) return;
+      await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async(_,index)=>{
+        const url = new URL(kind === 'Asset' ? 'https://thumbnails.roblox.com/v1/assets' : 'https://thumbnails.roblox.com/v1/bundles/thumbnails');
+        url.searchParams.set(kind === 'Asset' ? 'assetIds' : 'bundleIds', ids.slice(index*30,index*30+30).join(',')); url.searchParams.set('size','150x150'); url.searchParams.set('format','Png'); url.searchParams.set('isCircular','false');
+        try { for (const item of (await json(url.href)).data || []) if (item.state === 'Completed') images[`${kind}:${item.targetId}`] = imageURL(item.imageUrl); } catch { /* Item names and try-on still work without thumbnails. */ }
+      }));
+    }));
+    return items.map(item => ({...item,imageUrl:images[`${item.itemType}:${item.id}`] || ''}));
+  }
+  async function search(message) {
+    const url = C.catalogQuery(message), assets = new Set(url.searchParams.getAll('AssetTypeIds').map(Number)), bundles = new Set(url.searchParams.getAll('BundleTypeIds').map(Number));
+    const ownership=message.ownership||'all',userId=ownership==='all'?0:await signedInUser();
+    const items = [], seen = new Set(); let cursor = message.cursor || '';
+    // UGC means a marketplace creator other than the Roblox user account.
+    // CategoryFilter=CommunityCreations is currently ignored by the API. Check
+    // creator metadata instead, and advance through up to three sparse pages.
+    for (let page = 0; page < (ownership==='all'?3:1); page++) {
+      url.searchParams.set('Cursor',cursor);
+      const data = await json(url.href,{},userId?8000:20000), previous = cursor;
+      cursor = typeof data.nextPageCursor === 'string' && data.nextPageCursor !== previous ? data.nextPageCursor : '';
+      const matches = (data.data || []).filter(item => positive(item.id)
+        && (item.itemType === 'Bundle' ? bundles.has(item.bundleType) : item.itemType === 'Asset' && C.wearable.has(item.assetType) && assets.has(item.assetType))
+        && (!message.limited || C.catalogLimited(item)) && (!message.source || message.source === 'all' || C.catalogSource(item) === message.source))
+        .slice(0,30).map(item => ({id:Number(item.id),itemType:item.itemType,name:String(item.name || item.id).slice(0,200),creator:String(item.creatorName || '').slice(0,100),assetType:item.assetType,limited:C.catalogLimited(item),source:C.catalogSource(item),...C.catalogListing(item)}));
+      const checked=userId?await ownedItems(matches,userId):matches;
+      for (const item of checked) {if(userId&&item.owned!==(ownership==='owned'))continue;const key=`${item.itemType}:${item.id}`;if(!seen.has(key)){seen.add(key);items.push(item);}}
+      if (items.length >= 12 || !cursor || message.source !== 'ugc' && !message.limited) break;
+    }
+    if(userId&&await signedInUser()!==userId)throw Error('Your Roblox account changed. Reload the editor.');
+    return {items:await thumbnails(items),cursor};
+  }
+  async function resolve(message) {
+    if (!positive(message.id) || !['Asset','Bundle'].includes(message.itemType)) throw Error('Enter a Roblox item link or ID.');
+    if (message.itemType === 'Asset') {
+      const data = await json(`https://economy.roblox.com/v2/assets/${message.id}/details`);
+      if (Number(data.AssetId) !== Number(message.id)) throw Error('Could not load sandbox items.');
+      return {assets:[C.asset({id:message.id,name:data.Name,assetType:data.AssetTypeId})]};
+    }
+    const data = await json(`https://catalog.roblox.com/v1/bundles/${message.id}/details`);
+    if (Number(data.id) !== Number(message.id)) throw Error('Could not load sandbox items.');
+    const assets = (data.items || []).filter(item => item.type === 'Asset' && C.wearable.has(item.assetType)).map(C.asset);
+    if (!assets.length) throw Error('This item cannot be worn in the sandbox.');
+    return {assets};
+  }
+  async function details(message){
+    if(!Array.isArray(message.ids)||!message.ids.length||message.ids.length>100||!message.ids.every(id=>typeof id==='number'&&positive(id))||message.force!==undefined&&typeof message.force!=='boolean')throw Error('Invalid sandbox search.');
+    const ids=[...new Set(message.ids)],missing=ids.filter(id=>message.force===true||!detailCache.has(id)||detailCache.get(id).expires<Date.now());
+    const selected=new Map(ids.filter(id=>detailCache.has(id)).map(id=>[id,detailCache.get(id).value]));
+    if(missing.length){
+      const data=await json('https://catalog.roblox.com/v1/catalog/items/details',{method:'POST',headers:{'Content-Type':'application/json',...(csrf?{'x-csrf-token':csrf}:{})},body:JSON.stringify({items:missing.map(id=>({id,itemType:'Asset'}))})},10000);
+      const wanted=new Set(missing),records=new Map();
+      for(const item of data.data||[])if(wanted.has(Number(item.id))&&item.itemType==='Asset')records.set(Number(item.id),item);
+      const items=missing.map(id=>{const item=records.get(id)||{};return{id,itemType:'Asset',name:String(item.name||id).slice(0,200),assetType:item.assetType,...C.catalogListing(item),purchase:{id,itemType:'Asset'}};});
+      const deadline=Date.now()+20000;let index=0;
+      await Promise.all(Array.from({length:Math.min(4,items.length)},async()=>{
+        while(index<items.length){
+          const item=items[index++];if(item.price!==null||!bundleParts.has(item.assetType))continue;
+          if(Date.now()>deadline){item.failed=true;continue;}
+          try{
+            const bundles=await json(`https://catalog.roblox.com/v1/assets/${item.id}/bundles?limit=10&sortOrder=Asc`,{},5000);
+            const candidates=(bundles.data||[]).filter(bundle=>positive(bundle.id)&&(bundle.items||[]).some(part=>part.type==='Asset'&&Number(part.id)===item.id)).map(bundle=>{
+              const product=bundle.product||{},collectible=bundle.collectibleItemDetail||{};
+              const listing=C.catalogListing({price:product.isForSale===true?(product.isFree===true?0:product.priceInRobux):null,priceStatus:product.isForSale===true?'':'OffSale',lowestPrice:collectible.lowestPrice,lowestResalePrice:collectible.lowestResalePrice,hasResellers:collectible.hasResellers,itemRestrictions:collectible.collectibleItemType==='Limited'?['Collectible']:[]});
+              return{...listing,purchase:{id:Number(bundle.id),itemType:'Bundle',name:String(bundle.name||bundle.id).slice(0,200)}};
+            });
+            candidates.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
+            if(candidates.length)Object.assign(item,candidates[0]);
+          }catch{item.failed=true;}
+        }
+      }));
+      for(const item of await thumbnails(items)){selected.set(item.id,item);detailCache.set(item.id,{value:item,expires:Date.now()+(item.failed?15000:120000)});}
+      while(detailCache.size>500)detailCache.delete(detailCache.keys().next().value);
+    }
+    return{items:ids.map(id=>selected.get(id))};
+  }
+  async function userAvatar(message) {
+    const reference=C.userReference(message.reference),notFound='Roblox user not found. Use their username, not their display name.';
+    let user;
+    if(reference.username){
+      const result=await json('https://users.roblox.com/v1/usernames/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[reference.username],excludeBannedUsers:true})},10000,notFound);
+      user=(result.data||[]).find(item=>String(item.requestedUsername||item.name||'').toLowerCase()===reference.username.toLowerCase());
+    }else user=await json(`https://users.roblox.com/v1/users/${reference.id}`,{},10000,notFound);
+    if(!user||!positive(user.id)||reference.id&&Number(user.id)!==reference.id||user.isBanned===true||typeof user.name!=='string'||!user.name)throw Error(notFound);
+    const id=Number(user.id),avatar=await json(`https://avatar.roblox.com/v4/avatar/users/${id}?selectionTypes=0&selectionTypes=1&selectionTypes=2&selectionTypes=3&selectionTypes=4&selectionTypes=5&selectionTypes=6`,{},20000,'This user\'s avatar is unavailable.');
+    if(!avatar.avatarModel||!Array.isArray(avatar.avatarModel.assets))throw Error('This user\'s avatar is unavailable.');
+    return{avatar,user:{id,name:user.name.slice(0,100),displayName:String(user.displayName||user.name).slice(0,100)}};
+  }
+  async function handle(message, sender) {
+    if (!context(sender)) return null;
+    if (message.action === 'search') return search(message);
+    if (message.action === 'currency') return root.RobloxCustomizerCurrencyBackground.getRates(false);
+    if (message.action === 'resolve') return resolve(message);
+    if (message.action === 'details') return details(message);
+    if (message.action === 'user-avatar') return userAvatar(message);
+    if (message.action === 'avatar') {
+      const user = await json('https://users.roblox.com/v1/users/authenticated');
+      if (!positive(user.id)) throw Error('Sign in to Roblox to import your avatar.');
+      const avatar = await json('https://avatar.roblox.com/v4/avatar?selectionTypes=0&selectionTypes=1&selectionTypes=2&selectionTypes=3&selectionTypes=4&selectionTypes=5&selectionTypes=6');
+      const current = await json('https://users.roblox.com/v1/users/authenticated');
+      if (current.id !== user.id) throw Error('Your Roblox account changed. Reload the editor.');
+      if (!avatar.avatarModel) throw Error('Could not load sandbox items.');
+      return {avatar};
+    }
+    if (message.action === 'fetch') return root.RobloxCustomizerAnimationPreviewBackground.fetchResource(message);
+    throw Error('This sandbox request is not supported.');
+  }
+  chrome.runtime.onMessage.addListener((message,sender,respond) => {
+    if (message?.type !== 'rc-avatar-sandbox' || !context(sender)) return;
+    handle(message,sender).then(respond,error=>respond({error:error.message})); return true;
+  });
+  root.RobloxCustomizerSandboxBackground = Object.freeze({context,handle});
 })(globalThis);
 ;
 
@@ -579,14 +1033,19 @@
     return age < 30 * DAY ? { ok: true, ...cached, stale: true } : { ok: false };
   }
 
+  function requestRates(force = false) {
+    if (!pending) pending = getRates(force).finally(() => { pending = null; });
+    return pending;
+  }
+  // The sandbox delegates here only after validating its packaged iframe.
+  globalThis.RobloxCustomizerCurrencyBackground = Object.freeze({getRates:requestRates});
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type !== 'rc-currency-rates') return;
     let url;
     try { url = new URL(sender.url); } catch { return; }
     if (url.protocol !== 'https:' || !['www.roblox.com', 'roblox.com', 'create.roblox.com'].includes(url.hostname)) return;
     if (sender.id && sender.id !== chrome.runtime.id) return;
-    if (!pending) pending = getRates(message.force === true).finally(() => { pending = null; });
-    pending.then(sendResponse, () => sendResponse({ ok: false }));
+    requestRates(message.force === true).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   });
 })();
@@ -1368,6 +1827,150 @@
     return true;
   });
 })();
+;
+
+// src/pages/games/game-collections-core.js
+(function(root){
+  'use strict';
+  const KEY='rcPrivateServerLinks',FORMAT='rolu-private-server-links',MAX_LINKS=300;
+  const positive=value=>Number.isSafeInteger(value)&&value>0;
+  function privateLink(value,placeId){
+    if(typeof value!=='string'||value.length>1500||!positive(placeId))throw Error('Enter a Roblox private server link.');
+    let url;try{url=new URL(value.trim());}catch{throw Error('Enter a Roblox private server link.');}
+    if(url.protocol!=='https:'||!['www.roblox.com','roblox.com'].includes(url.hostname)||url.port||url.username||url.password)throw Error('Enter a Roblox private server link.');
+    const path=root.RobloxCustomizerRoutes?.pathname(url.pathname)||url.pathname;
+    if(/^\/share\/?$/i.test(path)&&url.searchParams.get('type')==='Server'&&/^[a-z\d]{16,100}$/i.test(url.searchParams.get('code')||''))return 'https://www.roblox.com/share?'+new URLSearchParams({code:url.searchParams.get('code'),type:'Server'});
+    const match=path.match(/^\/games\/(\d+)(?:\/|$)/i),code=url.searchParams.get('privateServerLinkCode');
+    if(!match||!positive(Number(match[1]))||!/^[a-z\d_-]{10,200}$/i.test(code||''))throw Error('Enter a Roblox private server link.');
+    if(Number(match[1])!==placeId)throw Error('This private server link belongs to another game.');
+    return `https://www.roblox.com/games/${placeId}?privateServerLinkCode=${encodeURIComponent(code)}`;
+  }
+  function entry(value){
+    if(!value||typeof value.id!=='string'||!/^[\w-]{1,80}$/.test(value.id)||!positive(value.placeId)
+      ||typeof value.name!=='string'||value.name.length>100||!value.name.trim()||typeof value.note!=='string'||value.note.length>500)throw Error('Invalid private server collection.');
+    return{id:value.id,placeId:value.placeId,name:value.name.trim(),note:value.note,url:privateLink(value.url,value.placeId)};
+  }
+  function normalize(value){
+    const links=[],seen=new Set();
+    for(const raw of Array.isArray(value?.links)?value.links:[]){try{const clean=entry(raw),key=`${clean.placeId}:${clean.url}`;if(seen.has(key)||links.some(l=>l.id===clean.id))continue;seen.add(key);links.push(clean);if(links.length>=MAX_LINKS)break;}catch{}}
+    return{version:1,links};
+  }
+  function merge(value,entries){
+    const state=normalize(value);
+    for(const raw of entries){const clean=entry(raw),old=state.links.find(l=>l.placeId===clean.placeId&&l.url===clean.url);if(old)Object.assign(old,clean,{id:old.id});else{if(state.links.length>=MAX_LINKS)throw Error('Private server collection is full.');state.links.unshift(clean);}}
+    return state;
+  }
+  function summary(badges,awards,checked){
+    const ids=[...new Set(badges.map(b=>b.id))],known=ids.filter(id=>checked.has(id)),earned=known.filter(id=>awards.has(id));
+    return{earned:earned.length,total:ids.length,checked:known.length,percent:known.length===ids.length&&ids.length?Math.round(earned.length/ids.length*100):null};
+  }
+  function thumbnailURL(value){
+    try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&/^(?:[a-z0-9-]+\.)*rbxcdn\.com$/i.test(url.hostname)?url.href:'';}catch{return '';}
+  }
+  const api=Object.freeze({KEY,FORMAT,MAX_LINKS,positive,privateLink,entry,normalize,merge,summary,thumbnailURL});root.RobloxCustomizerGameCollections=api;
+  if(typeof module==='object'&&module.exports)module.exports=api;
+})(globalThis);
+;
+
+// src/background/game-collections-background.js
+(function(root){
+  'use strict';
+  const C=root.RobloxCustomizerGameCollections,users=root.RobloxCustomizerSandboxCore;
+  const universeCache=new Map(),badgeIconCache=new Map();let storageQueue=Promise.resolve();
+  async function json(url,options={}){
+    const response=await fetch(url,{...options,credentials:'include',redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error(response.status===401?'Sign in to view badge progress.':'Could not load badge progress. Please try again.');
+    return response.json();
+  }
+  async function context(sender,placeId){
+    if(sender.id!==chrome.runtime.id||(sender.frameId??0)!==0||!C.positive(placeId))return false;
+    try{
+      const helper=root.RobloxCustomizerPageContext,url=helper?.canResolve(sender)?await helper.resolve(sender):new URL(sender.url);
+      if(!url||url.protocol!=='https:'||!['www.roblox.com','roblox.com'].includes(url.hostname))return false;
+      return Number((root.RobloxCustomizerRoutes?.pathname(url.pathname)||url.pathname).match(/^\/games\/(\d+)(?:\/|$)/)?.[1])===placeId;
+    }catch{return false;}
+  }
+  async function user(reference){
+    const ref=users.userReference(reference);let value;
+    if(ref.id)value=await json(`https://users.roblox.com/v1/users/${ref.id}`);
+    else{const result=await json('https://users.roblox.com/v1/usernames/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:[ref.username],excludeBannedUsers:true})});value=(result.data||[]).find(v=>String(v.requestedUsername||v.name||'').toLowerCase()===ref.username.toLowerCase());}
+    if(!value||!C.positive(Number(value.id))||ref.id&&Number(value.id)!==ref.id||value.isBanned||typeof value.name!=='string')throw Error('Roblox user not found. Use their username, not their display name.');
+    return{id:Number(value.id),name:value.name.slice(0,100),displayName:String(value.displayName||value.name).slice(0,100)};
+  }
+  async function badgeIcons(items){
+    const ids=[...new Set(items.map(item=>item.id))],missing=ids.filter(id=>!badgeIconCache.has(id)||Date.now()-badgeIconCache.get(id).time>300000);
+    const batches=[];for(let start=0;start<missing.length;start+=50)batches.push(missing.slice(start,start+50));
+    await Promise.all(batches.map(async batch=>{
+      try{
+        const url=new URL('https://thumbnails.roblox.com/v1/badges/icons');url.search=new URLSearchParams({badgeIds:batch.join(','),size:'150x150',format:'Png',isCircular:'false'});
+        const response=await fetch(url.href,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(4000)});if(!response.ok)return;
+        const data=await response.json();for(const item of Array.isArray(data?.data)?data.data:[]){
+          const icon=C.thumbnailURL(item?.imageUrl);if(batch.includes(item?.targetId)&&item.state==='Completed'&&icon)badgeIconCache.set(item.targetId,{icon,time:Date.now()});
+        }
+      }catch{ /* Missing thumbnails must not prevent badge progress from loading. */ }
+    }));
+    while(badgeIconCache.size>2000)badgeIconCache.delete(badgeIconCache.keys().next().value);
+    return items.map(item=>({...item,icon:badgeIconCache.get(item.id)?.icon||''}));
+  }
+  async function badges(message){
+    if(typeof message.cursor!=='string'||message.cursor.length>2048)throw Error('Invalid badge request.');
+    let universeId=universeCache.get(message.placeId);
+    if(!universeId){const data=await json(`https://apis.roblox.com/universes/v1/places/${message.placeId}/universe`);if(!C.positive(data.universeId))throw Error('Could not load badge progress. Please try again.');universeId=data.universeId;universeCache.set(message.placeId,universeId);if(universeCache.size>100)universeCache.delete(universeCache.keys().next().value);}
+    const url=new URL(`https://badges.roblox.com/v1/universes/${universeId}/badges`);url.search=new URLSearchParams({limit:100,sortOrder:'Asc',cursor:message.cursor});
+    const data=await json(url.href);if(!Array.isArray(data.data))throw Error('Invalid badge request.');
+    const items=data.data.filter(b=>C.positive(b.id)).map(b=>({id:b.id,name:String(b.name||b.id).slice(0,200),enabled:b.enabled!==false}));
+    if(data.nextPageCursor&&data.nextPageCursor===message.cursor)throw Error('Could not load badge progress. Please try again.');
+    const cursor=typeof data.nextPageCursor==='string'?data.nextPageCursor:'';
+    return{items:await badgeIcons(items),cursor};
+  }
+  async function awards(message){
+    if(!Array.isArray(message.ids)||!message.ids.length||message.ids.length>100||!message.ids.every(C.positive)
+      ||message.userId!==undefined&&!C.positive(message.userId)||message.accountId!==undefined&&!C.positive(message.accountId))throw Error('Invalid badge request.');
+    const account=await json('https://users.roblox.com/v1/users/authenticated');
+    if(!C.positive(account.id))throw Error('Sign in to view badge progress.');
+    if(message.accountId&&message.accountId!==account.id)throw Error('Your Roblox account changed. Reload the editor.');
+    const target=message.userId||account.id,ids=[...new Set(message.ids)],found=[];
+    for(let offset=0;offset<ids.length;offset+=50){
+      const batch=ids.slice(offset,offset+50),data=await json(`https://badges.roblox.com/v1/users/${target}/badges/awarded-dates?badgeIds=${batch.join(',')}`);
+      if(!Array.isArray(data.data))throw Error('Could not load badge progress. Please try again.');
+      for(const item of data.data)if(batch.includes(item.badgeId))found.push({id:item.badgeId,date:typeof item.awardedDate==='string'?item.awardedDate:null});
+    }
+    const after=await json('https://users.roblox.com/v1/users/authenticated');if(after.id!==account.id)throw Error('Your Roblox account changed. Reload the editor.');
+    return{accountId:account.id,userId:target,checked:ids,awards:found};
+  }
+  async function links(message){
+    const run=async()=>{
+      const saved=await chrome.storage.local.get(C.KEY);let state=C.normalize(saved[C.KEY]);
+      if(message.action==='links')return{links:state.links.filter(l=>l.placeId===message.placeId)};
+      if(message.action==='save-link'){
+        const item=C.entry({...message.entry,id:crypto.randomUUID(),placeId:message.placeId});state=C.merge(state,[item]);
+      }else if(message.action==='remove-link'){
+        if(typeof message.id!=='string')throw Error('Invalid private server collection.');
+        state.links=state.links.filter(l=>l.placeId!==message.placeId||l.id!==message.id);
+      }else if(message.action==='import-links'){
+        const data=message.data;if(data?.format!==C.FORMAT||data.version!==1||!Array.isArray(data.links)||!data.links.length||data.links.length>100)throw Error('Invalid private server collection.');
+        const entries=data.links.map(v=>C.entry({...v,id:crypto.randomUUID()}));if(entries.some(v=>v.placeId!==message.placeId))throw Error('This private server link belongs to another game.');
+        state=C.merge(state,entries);
+      }else throw Error('Invalid private server collection.');
+      await chrome.storage.local.set({[C.KEY]:state});return{links:state.links.filter(l=>l.placeId===message.placeId)};
+    };
+    // Use the same lock as settings Reset so a late bookmark write cannot undo it.
+    if(root.RobloxCustomizerGameNotesBackground)return root.RobloxCustomizerGameNotesBackground.withStorageLock(run);
+    const result=storageQueue.then(run);storageQueue=result.catch(()=>{});return result;
+  }
+  async function handle(message,sender){
+    if(!await context(sender,message.placeId))return null;
+    if(message.action==='badge-page')return badges(message);
+    if(message.action==='badge-user')return{user:await user(message.reference)};
+    if(message.action==='badge-awards')return awards(message);
+    return links(message);
+  }
+  chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+    if(message?.type!=='rc-game-collections')return;
+    handle(message,sender).then(result=>respond(result?{ok:true,...result}:{ok:false,error:'This tool is unavailable.'}),error=>respond({ok:false,error:error.message}));return true;
+  });
+  root.RobloxCustomizerGameCollectionsBackground=Object.freeze({handle});
+})(globalThis);
 ;
 
 // src/servers/server-history-core.js

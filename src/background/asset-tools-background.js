@@ -63,12 +63,20 @@
       if(core.colorKeys.some(key=>!colors[key]))throw Error('This avatar format is not supported by the editor.');
       const result=await post('https://avatar.roblox.com/v2/avatar/set-body-colors',Object.fromEntries(Object.entries({...colors,...patch}).map(([key,value])=>[key,value.slice(1)])));
       if(result.success===false)throw Error('Roblox could not apply the avatar changes.');
-    }else if(message.action==='accessory'){
+    }else if(message.action==='accessory'||message.action==='accessories'){
       const assets=current.assets;if(!Array.isArray(assets))throw Error('This avatar format is not supported by the editor.');
-      const target=assets.find(a=>a.id===message.assetId);if(!target)throw Error('The accessory is no longer equipped. Reload the editor.');
-      const rules=await request('https://avatar.roblox.com/v1/avatar-rules',{credentials:'omit'}),patch=core.refinement(message.values,core.boundsFor(rules,target.assetType?.id));
+      const changes=message.action==='accessories'?message.changes:[{assetId:message.assetId,values:message.values}];
+      const rules=await request('https://avatar.roblox.com/v1/avatar-rules',{credentials:'omit'});
+      const patches=changes.map(change=>{
+        const target=assets.find(a=>a.id===change.assetId);if(!target)throw Error('The accessory is no longer equipped. Reload the editor.');
+        return {assetId:change.assetId,values:core.refinement(change.values,core.boundsFor(rules,target.assetType?.id))};
+      });
       const wearing=assets.map(a=>({id:a.id,...(a.meta?{meta:a.meta}:{})}));
-      const item=wearing.find(a=>a.id===message.assetId);item.meta={...item.meta,...patch};
+      for(const patch of patches){const item=wearing.find(a=>a.id===patch.assetId);item.meta={...item.meta,...patch.values};}
+      if(message.action==='accessories'){
+        const latest=await request('https://users.roblox.com/v1/users/authenticated');
+        if(latest.id!==message.userId)throw Error('Your Roblox account changed. Reload the editor.');
+      }
       const result=await post('https://avatar.roblox.com/v2/avatar/set-wearing-assets',{assets:wearing});
       if(result.success===false)throw Error('Roblox could not apply the avatar changes.');
     }else throw Error('Invalid avatar action.');
@@ -97,9 +105,11 @@
     }
     if(message.type==='rc-avatar-tools'&&/^\/my\/avatar(?:\/|$)/.test(route)){
       if(message.action==='load')return avatar();
-      if(!['colors','accessory'].includes(message.action))return null;
+      if(!['colors','accessory','accessories'].includes(message.action))return null;
       if(message.action==='colors')core.colors(message.colors);
       if(message.action==='accessory'&&!core.id(message.assetId))return null;
+      if(message.action==='accessories'&&(!Array.isArray(message.changes)||!message.changes.length||message.changes.length>100
+        ||message.changes.some(change=>!core.id(change?.assetId))||new Set(message.changes.map(change=>change.assetId)).size!==message.changes.length))return null;
       const work=mutation.then(()=>editAvatar(message));mutation=work.catch(()=>{});return work;
     }
     return null;

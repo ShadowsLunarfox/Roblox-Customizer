@@ -3,7 +3,7 @@
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
   "default_locale": "en",
-  "version": "1.2.3",
+  "version": "1.3",
   "description": "__MSG_extensionDescription__",
   "icons": {
     "16": "icons/icon-16.png",
@@ -33,6 +33,7 @@
     "https://badges.roblox.com/*",
     "https://games.roblox.com/*",
     "https://apis.roblox.com/universes/v1/places/*",
+    "https://apis.roblox.com/marketplace-items/v1/items/details",
     "https://groups.roblox.com/*",
     "https://gamejoin.roblox.com/*",
     "https://ipwho.is/*",
@@ -69,9 +70,14 @@
         "docs/updates/UPDATE.ja.md",
         "docs/updates/UPDATE.th.md",
         "docs/updates/UPDATE.ko.md",
+        "docs/updates/images/1.3/avatar-sandbox.png",
+        "docs/updates/images/1.3/badge-comparison.png",
+        "docs/updates/images/1.3/private-server-links.png",
         "src/servers/globe/geo-engine.mjs",
         "src/servers/globe/countries.mjs",
         "src/assets/animation-preview/renderer.html",
+        "src/assets/animation-preview/accessory-editor.html",
+        "src/sandbox/sandbox.html",
         "src/settings/background-player.html"
       ],
       "matches": [
@@ -86,7 +92,7 @@
         "https://www.roblox.com/*",
         "https://roblox.com/*"
       ],
-      "css": ["src/shared/startup.css"],
+      "css": ["src/shared/startup.css", "src/pages/avatar/avatar-page.css", "src/sandbox/sandbox-page.css"],
       "js": [
         "src/shared/routes.js",
         "src/shared/compatibility.js",
@@ -117,6 +123,14 @@
         "src/currency/robux-currency.css"
       ],
       "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.roblox.com/*",
+        "https://roblox.com/*"
+      ],
+      "js": ["src/shared/feature-preferences.js", "src/sandbox/appearance-core.js", "src/sandbox/sandbox-page.js", "src/pages/avatar/avatar-page.js"],
       "run_at": "document_start"
     },
     {
@@ -162,12 +176,14 @@
         "src/pages/community/community-directory.css",
         "src/pages/profile/profile-page.css",
         "src/pages/profile/profile-edit.css",
-        "src/pages/avatar/avatar-page.css",
         "src/home/pinned-games.css",
         "src/notes/game-notes.css",
+        "src/pages/games/game-collections.css",
         "src/playtime/playtime.css",
         "src/servers/server-globe.css",
         "src/assets/tools.css",
+        "src/assets/item-time-info.css",
+        "src/assets/avatar-editor.css",
         "src/assets/animation-bundle.css"
       ],
       "js": [
@@ -194,7 +210,6 @@
         "src/pages/account/account-settings-page.js",
         "src/pages/games/private-server-configure.js",
         "src/pages/profile/profile-page.js",
-        "src/pages/avatar/avatar-page.js",
         "src/pages/catalog/catalog-item-page.js",
         "src/home/pinned-games-core.js",
         "src/home/pinned-games.js",
@@ -205,6 +220,11 @@
         "src/assets/model-reader.js",
         "src/assets/asset-core.js",
         "src/assets/tools-ui.js",
+        "src/assets/item-time-core.js",
+        "src/assets/item-time-info.js",
+        "src/assets/avatar-editor-core.js",
+        "src/assets/animation-preview/preview-scene.js",
+        "src/assets/avatar-editor-dialog.js",
         "src/assets/model-schema.js",
         "src/assets/resource-explorer.js",
         "src/assets/asset-tools.js",
@@ -222,7 +242,9 @@
         "src/shared/routes.js",
         "src/shared/compatibility.js",
         "src/servers/server-globe.js",
-        "src/pages/games/game-page.js"
+        "src/pages/games/game-page.js",
+        "src/pages/games/game-collections-core.js",
+        "src/pages/games/game-collections.js"
       ],
       "run_at": "document_start"
     },

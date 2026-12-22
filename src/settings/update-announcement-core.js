@@ -2,6 +2,11 @@
   'use strict';
   const LOCALES = Object.freeze(['en', 'zh-CN', 'zh-TW', 'id', 'ja', 'th', 'ko']);
   const fileFor = locale => `docs/updates/${LOCALES.includes(locale) && locale !== 'en' ? `UPDATE.${locale}.md` : 'UPDATE.md'}`;
+  function imagePath(value) {
+    return typeof value === 'string' && value.length <= 240
+      && /^images\/(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(value)
+      ? `docs/updates/${value}` : null;
+  }
   // A deliberately small Markdown subset keeps each announcement editable without a build step.
   function metadata(source) {
     if (typeof source !== 'string' || source.length > 128 * 1024) return null;
@@ -32,6 +37,9 @@
     for (const line of data.body.split('\n')) {
       const text = line.trim();
       if (!text) { flush(); continue; }
+      const image = text.match(/^!\[([^\]]*)\]\(([^\s)]+)\)$/);
+      const src = image && imagePath(image[2]);
+      if (src) { flush(); blocks.push({ type: 'image', src, alt: image[1] }); continue; }
       const heading = text.match(/^(#{1,3})\s+(.+)$/);
       if (heading) {
         flush();
@@ -53,7 +61,7 @@
     flush();
     return title && blocks.length ? { id: data.id, title, blocks } : null;
   }
-  const api = Object.freeze({ parse, metadata, fileFor, LOCALES });
+  const api = Object.freeze({ parse, metadata, fileFor, imagePath, LOCALES });
   root.RobloxCustomizerUpdateContent = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(globalThis);

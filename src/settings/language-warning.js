@@ -29,7 +29,7 @@
     const fallback = globalThis.RobloxCustomizerCompatibility?.fallback();
     dialog.querySelector('#rc-language-warning-message').textContent = i18n.t(fallback
       ? 'Your Roblox language ({language}) is not supported. Only image backgrounds, custom colors, and custom fonts remain active; all other features are disabled to preserve the Roblox interface.'
-      : 'Your Roblox language ({language}) is not supported by Roblox Customizer. Some features may not work correctly.', { language });
+      : 'Your Roblox language ({language}) is not supported by ROLUCustomizer. Some features may not work correctly.', { language });
     if (fallback) dialog.querySelector('button').textContent = i18n.t('Continue with fallback');
     i18n.localize(dialog);
   }
@@ -112,7 +112,7 @@
       if (opened) {
         const snapshot = { ...state };
         saveQueue = saveQueue.then(() => chrome.storage.local.set({ [STORAGE_KEY]: snapshot })).catch(error => {
-          console.warn('Roblox Customizer: Could not remember the language warning.', error);
+          console.warn('ROLUCustomizer: Could not remember the language warning.', error);
         });
       }
     }

@@ -4,6 +4,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'src/shared/page-bridge-bundle.js');
 const sources = ['src/shared/routes.js', 'src/shared/compatibility.js',
+  'src/assets/item-time-core.js', 'src/shared/inventory-dates-bridge.js',
   'src/shared/server-card-view.js', 'src/shared/friend-actions.js', 'src/shared/friends-native-view.js', 'src/shared/page-bridge.js'];
 
 function build() {

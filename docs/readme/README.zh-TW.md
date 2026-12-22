@@ -1,10 +1,10 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="../../icons/icon-source.png" alt="Roblox Customizer 標誌" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="ROLUCustomizer 標誌" width="96" height="96">
 </p>
 
-<h1 align="center">✨ Roblox Customizer</h1>
+<h1 align="center">✨ ROLUCustomizer</h1>
 
 <p align="center">
   <img src="../../icons/readme-banner.zh-TW.svg" alt="為 Roblox 加入自訂背景、毛玻璃面板，以及首頁、好友、虛擬人偶、遊戲與伺服器工具。" width="100%">
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ 預覽</strong></summary>
 
 <p align="center">
-  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 宣傳預覽" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="ROLUCustomizer 宣傳預覽" width="100%">
 </p>
 
 </details>
@@ -71,13 +71,13 @@
 
 首次造訪時，擴充功能會提示你接受服務條款。此瀏覽器會記住接受狀態，即使使用 **重設全部** 也會保留。
 
-首次進入 Roblox 網頁時，導覽會在語言和擴充功能相容性提示結束後自動顯示，介紹兩種設定入口：**Roblox 齒輪 → Roblox Customizer**，或點擊**瀏覽器工具列的 Roblox Customizer 圖示**，並提供 **開啟設定** 按鈕。更新公告接在導覽之後顯示，都不需要先開啟擴充功能設定。導覽和公告分別記住關閉狀態；新公告編號只會重新顯示公告。
+首次進入 Roblox 網頁時，導覽會在語言和擴充功能相容性提示結束後自動顯示，介紹兩種設定入口：**Roblox 齒輪 → ROLUCustomizer**，或點擊**瀏覽器工具列的 ROLUCustomizer 圖示**，並提供 **開啟設定** 按鈕。更新公告接在導覽之後顯示，都不需要先開啟擴充功能設定。導覽和公告分別記住關閉狀態；新公告編號只會重新顯示公告。
 
 <a id="quick-start"></a>
 
 ## 🚀 快速開始
 
-開啟 Roblox 後，按一下瀏覽器工具列中的擴充功能圖示，或從 Roblox 齒輪選單開啟 **Roblox 自訂工具**。設定會自動儲存。
+開啟 Roblox 後，按一下瀏覽器工具列中的擴充功能圖示，或從 Roblox 齒輪選單開啟 **ROLUCustomizer**。設定會自動儲存。
 
 | 設定分類 | 可管理的內容 |
 | --- | --- |
@@ -130,6 +130,8 @@
 伺服器篩選條件會在重新整理或切換頁面後重設。地區與數量取決於已載入的資料；新舊排序需要可靠的啟動時間。最近伺服器的可用性檢查最多掃描 500 個公共伺服器，結果不完整時保留為無法確認。已滿、關閉或受限制的伺服器可能拒絕加入。
 
 ### 🧍 虛擬人偶與動畫預覽
+
+- 在 **虛擬人偶工具** 或擴充功能設定中點選 **開啟角色沙盒**，即可在目前 Roblox 分頁進入本機[角色沙盒](https://www.roblox.com/avatar-sandbox)。支援搜尋目錄、貼上物品或套裝連結試穿、切換 R6/R15、調整顏色與比例、復原修改，以及儲存最多 20 套本機搭配。重新整理會還原草稿；搭配請使用沙盒自己的 JSON 匯入匯出備份，不包含在完整設定備份中。試穿不會購買物品或變更實際角色。資源能否讀取取決於 Roblox。
 
 - 並排使用 Roblox 原生 3D 虛擬人偶預覽及獨立的 2D 預覽，分類與物品清單適應不同螢幕尺寸。
 - 在 **我的虛擬人偶** 頁面展開 **虛擬人偶工具**，為六個身體部位設定 RGB 顏色，或在 Roblox 允許的範圍內調整受支援的已穿戴飾品的位置、旋轉及縮放。

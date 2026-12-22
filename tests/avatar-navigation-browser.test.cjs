@@ -10,6 +10,10 @@ const manifest = JSON.parse(fs.readFileSync(path.join(workspace, 'manifest.json'
 const styles = [...new Set(manifest.content_scripts.flatMap(entry => entry.css || []))];
 const scripts = ['src/shared/routes.js', 'src/shared/native-labels.js', 'src/shared/i18n.js', 'src/pages/avatar/avatar-page.js',
   'src/assets/asset-core.js', 'src/assets/tools-ui.js', 'src/assets/avatar-tools.js'];
+const avatarData = { userId: 77,
+  bodyColors: Object.fromEntries(['headColor3','torsoColor3','leftArmColor3','rightArmColor3','leftLegColor3','rightLegColor3'].map(key=>[key,'#ABCDEF'])),
+  assets: [{ id: 123, name: 'Crown accessory', meta: {}, bounds: Object.fromEntries(['position','rotation','scale'].map(group=>
+    [group,Object.fromEntries(['X','Y','Z'].map(axis=>[axis,{min:group==='scale'?.5:-1,max:2}]))])) }] };
 const locales = {
   id: {
     main: ['Terbaru', 'Aksesori', 'Pakaian', 'Bagian Tubuh', 'Animasi', 'Avatar', 'Riasan', 'Latar Belakang'],
@@ -153,7 +157,7 @@ function fixture(locale, useExtension = false) {
     <script>
       ${useExtension ? '' : `window.thumbnailResponse={state:'Completed',imageUrl:location.origin+'/image.svg'};
       window.chrome={storage:{local:{async get(){return {}}},onChanged:{addListener(){}}},
-        runtime:{lastError:null,sendMessage(message,callback){setTimeout(()=>callback(thumbnailResponse),0)}}};`}
+        runtime:{lastError:null,sendMessage(message,callback){setTimeout(()=>callback(message.type==='rc-avatar-tools'?${JSON.stringify(avatarData)}:thumbnailResponse),0)}}};`}
       window.nativeCalls=[];window.originalActions=[...document.querySelectorAll('[data-native-key]')];
       window.lastInput=[];
       for(const name of ['pointerdown','pointerup','click'])document.addEventListener(name,event=>{
@@ -188,14 +192,17 @@ const layout = `(() => {
   const row=document.querySelector('[data-rc-avatar-main-row]');
   const controls=[...document.querySelectorAll('[data-rc-avatar-main-control], [data-rc-avatar-sub-control]')].filter(node=>node.checkVisibility());
   return {
+    layout:document.querySelector('[data-rc-avatar-layout]')?.dataset.rcAvatarLayout,
     mainCount:document.querySelectorAll('[data-rc-avatar-main-control]').length,
     nested:controls.some(node=>node.querySelector('[data-rc-avatar-main-control], [data-rc-avatar-sub-control]')),
     unchanged:originalActions.every(node=>node.isConnected),
     controls:controls.map(node=>({id:node.id,...bounds(node),border:getComputedStyle(node).borderTopWidth,background:getComputedStyle(node).backgroundColor})),
     row:bounds(row),inventory:bounds(document.querySelector('.avatar-items-container')),body:bounds(originalBodyControls),
     tools:bounds(document.querySelector('#rc-avatar-enhancements')),
+    toolCards:[...document.querySelectorAll('.rc-avatar-tool-card')].map(bounds),
     sidebar:bounds(document.querySelector('.left-nav')),
     previews:[...document.querySelectorAll('[data-rc-avatar-view-column],#rc-avatar-2d')].map(bounds),
+    previewStages:[document.querySelector('[data-rc-avatar-3d-surface]'),document.querySelector('#rc-avatar-2d .rc-avatar-image-wrap')].map(bounds),
     bodyUnchanged:originalBodyControls===document.getElementById('body-controls')&&originalBodyInputs.every(node=>node.isConnected),
     bodyMarkedAsFilter:!!originalBodyControls.querySelector('[data-rc-avatar-main-control], [data-rc-avatar-sub-control]'),
     menu:bounds([...document.querySelectorAll('.avatar-subcategories')].find(node=>node.checkVisibility())),
@@ -256,6 +263,8 @@ test('avatar filters stay aligned, localized, and native across menu changes and
       assert.equal(await browser.evaluate("document.querySelector('.rc-avatar-refresh').textContent===RobloxCustomizerI18n.t('Refresh')"), true, `${locale}: 2D refresh label is localized`);
       assert.equal(await browser.evaluate("document.querySelector('#rc-avatar-enhancements summary').textContent.startsWith(RobloxCustomizerI18n.t('Avatar tools'))"), true, `${locale}: avatar tools label is localized`);
       await browser.waitFor("document.querySelector('#rc-avatar-2d img').naturalWidth===300");
+      await browser.evaluate("document.querySelector('#rc-avatar-enhancements').open=true");
+      await browser.waitFor("!document.querySelector('#rc-avatar-enhancements select').disabled");
       await browser.evaluate("thumbnailResponse={error:'Request failed (503)'};document.querySelector('.rc-avatar-refresh').click()");
       await browser.waitFor("document.querySelector('.rc-avatar-status').textContent===RobloxCustomizerI18n.t('2D preview unavailable. Try Refresh.')");
       await browser.evaluate("thumbnailResponse={state:'Completed',imageUrl:location.origin+'/image.svg'};document.querySelector('.rc-avatar-refresh').click()");
@@ -284,7 +293,7 @@ test('avatar filters stay aligned, localized, and native across menu changes and
       await browser.waitFor("document.querySelector('.native-scene .native-late-backdrop').hasAttribute('data-rc-avatar-backdrop') && document.querySelector('#late-inline').hasAttribute('data-rc-avatar-backdrop')");
       await browser.evaluate("const layer=document.createElement('div');layer.className='native-backdrop';layer.id='redrawn-backdrop';document.querySelector('.native-scene').prepend(layer)");
       await browser.waitFor("document.querySelector('#redrawn-backdrop').hasAttribute('data-rc-avatar-backdrop')");
-      for (const theme of ['dark-theme', 'light-theme']) for (const width of [1360, 700, 390]) {
+      for (const theme of ['dark-theme', 'light-theme']) for (const width of [1920, 1360, 700, 390]) {
         await browser.send('Emulation.setDeviceMetricsOverride', { width, height: 1100, deviceScaleFactor: 1, mobile: false });
         await browser.evaluate(`document.body.className=${JSON.stringify(theme)}`);
         await browser.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
@@ -334,15 +343,21 @@ test('avatar filters stay aligned, localized, and native across menu changes and
           assert.equal(state.bodyUnchanged,true,`${label}: native body controls remain mounted`);
           assert.equal(state.bodyMarkedAsFilter,false,`${label}: scale labels remain native labels`);
           const [three, two] = state.previews;
+          if (state.layout === 'wide' || state.layout === 'compact') {
+            assert.ok(Math.abs(three.height-two.height)<1, `${label}: adjacent preview cards have the same height`);
+            const [threeStage,twoStage]=state.previewStages;
+            assert.ok(Math.abs(threeStage.top-twoStage.top)<1 && Math.abs(threeStage.width-twoStage.width)<2 && Math.abs(threeStage.height-twoStage.height)<2, `${label}: both square model viewports align`);
+          }
           assert.ok(state.previews.every(preview=>preview.bottom<=state.body.top+1),`${label}: body controls follow both previews`);
           assert.ok(state.body.bottom<=state.tools.top+1,`${label}: avatar tools follow body controls`);
           if (width >= 760) {
-            assert.ok(Math.abs(three.left-two.left)<1 && three.bottom<=two.top, `${label}: both previews stack in the left column`);
-            assert.ok(two.top-three.bottom<=20, `${label}: a tall item list does not separate the previews`);
+            assert.equal(state.layout, 'wide', `${label}: wide screens allocate space for both previews`);
+            assert.ok(three.right<=two.left && Math.abs(three.top-two.top)<1, `${label}: previews sit together in the left editing area`);
             assert.ok(three.left>=state.sidebar.right && three.left-state.sidebar.right<=30, `${label}: the previews begin beside Roblox navigation`);
-            assert.ok(three.right<=state.row.left && state.row.top<two.top, `${label}: inventory starts beside the 3D preview`);
-            assert.ok(state.row.width>=720, `${label}: the original editor width limit no longer squeezes the right column`);
+            assert.ok(two.right<=state.row.left && state.row.top<two.bottom, `${label}: inventory starts to the right of both previews`);
+            assert.ok(state.row.width>=480, `${label}: the inventory retains a usable width`);
             assert.ok(state.body.right<=state.inventory.left && state.tools.right<=state.inventory.left, `${label}: editing tools stay in the preview column`);
+            if (width === 1920) assert.ok(state.toolCards[0].right<=state.toolCards[1].left && Math.abs(state.toolCards[0].top-state.toolCards[1].top)<1, `${label}: color and accessory editors sit side by side`);
           } else {
             assert.ok(state.tools.bottom<=state.row.top+1, `${label}: inventory follows the preview area on narrow screens`);
             if (width >= 520) assert.ok(three.right<=two.left && Math.abs(three.top-two.top)<1, `${label}: both previews fit in one row`);
@@ -365,12 +380,28 @@ test('avatar filters stay aligned, localized, and native across menu changes and
           assert.equal(state.sections.length, 5, label);
           await clickControl(browser, `#${key}`, label);
           assert.equal(await browser.evaluate(`getComputedStyle(document.querySelector('#${key}')).backgroundColor`), 'rgb(51, 95, 255)', `${label}: selected option is visible`);
+          if (process.env.AVATAR_LAYOUT_SCREENSHOT && locale === 'en' && theme === 'dark-theme' && width === 1920 && menu === 'clothing') {
+            await browser.evaluate('scrollTo(0,0);new Promise(resolve=>requestAnimationFrame(resolve))');
+            const shot = await browser.send('Page.captureScreenshot', { format: 'png' });
+            fs.writeFileSync(path.join(workspace, '.tmp-avatar-layout.png'), Buffer.from(shot.data, 'base64'));
+          }
           if (process.env.AVATAR_SCREENSHOT_DIR && theme === 'dark-theme' && width !== 700
             && (['id','ja','th','ko'].includes(locale) || locale === 'zh-tw' && menu === 'clothing')) {
             const shot = await browser.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
             fs.writeFileSync(path.join(process.env.AVATAR_SCREENSHOT_DIR, `avatar-${locale}-${menu}-${width}.png`), Buffer.from(shot.data, 'base64'));
           }
         }
+      }
+      if (locale === 'en') {
+        await browser.send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 1100, deviceScaleFactor: 1, mobile: false });
+        await browser.evaluate(`window.nativeFooterClicks=0;const footer=document.createElement('div');footer.id='native-preview-footer';footer.style.minHeight='96px';footer.innerHTML='<p>Avatar is not loading correctly?</p><button type="button">Redraw</button>';footer.querySelector('button').addEventListener('click',()=>nativeFooterClicks++);document.querySelector('[data-rc-avatar-view-column]').append(footer);new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+        const withFooter = await browser.evaluate(layout);
+        assert.ok(Math.abs(withFooter.previews[0].height-withFooter.previews[1].height)<1, 'A late native preview footer expands both adjacent cards equally');
+        await browser.click('#native-preview-footer button');
+        assert.equal(await browser.evaluate('nativeFooterClicks'), 1, 'The native redraw action stays operable');
+        await browser.evaluate("document.querySelector('#native-preview-footer').remove();new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+        const withoutFooter = await browser.evaluate(layout);
+        assert.ok(Math.abs(withoutFooter.previews[0].height-withoutFooter.previews[1].height)<1, 'Both preview cards shrink together when the native footer disappears');
       }
       // A keyboard-generated native click must work, too.
       await browser.click(`#main-${tabs.clothing}`);
@@ -399,6 +430,39 @@ test('avatar filters stay aligned, localized, and native across menu changes and
   });
 
 // This exercises the real manifest and requires Chrome with Extensions.loadUnpacked on its browser WebSocket.
+test('Avatar category styling survives live language changes, late label helpers and translated markup',
+  { skip: !process.env.CHROME_BIN, timeout: 30000 }, async t => {
+    const files = new Set([...styles, ...scripts]);
+    const server = http.createServer((request, response) => {
+      const file = new URL(request.url, 'http://localhost').pathname.slice(1);
+      if (files.has(file)) { response.setHeader('Content-Type', file.endsWith('.css') ? 'text/css' : 'text/javascript'); response.end(fs.readFileSync(path.join(workspace, file))); return; }
+      response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end(fixture('en'));
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }));
+    const browser = await isolatedChrome(t, 'avatar-language-switch');
+    await browser.send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await browser.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/my/avatar` });
+    await waitForDocument(browser, '#main-row');
+    await browser.waitFor("document.querySelectorAll('[data-rc-avatar-main-control]').length===8");
+    await browser.evaluate("window.originalMain=[...document.querySelectorAll('[id^=main-]')].filter(node=>node.id!=='main-row');window.savedLabels=RobloxCustomizerNativeLabels;delete window.RobloxCustomizerNativeLabels");
+    for (const [language, names] of [...Object.entries(locales), ...Object.entries(locales)]) {
+      await browser.evaluate(`(()=>{const names=${JSON.stringify(names.main)};document.documentElement.lang=${JSON.stringify(language)};RobloxCustomizerI18n.setLanguage(${JSON.stringify(language)});originalMain.forEach((node,index)=>{const caption=document.createElement('font');caption.textContent=names[index];const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');icon.textContent='expand_more';node.replaceChildren(caption,icon)})})()`);
+      await browser.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+      try { await browser.waitFor("document.querySelectorAll('#main-row [data-rc-avatar-main-control]').length===8&&originalMain.every(node=>node.getBoundingClientRect().height>=42)"); }
+      catch (error) { throw new Error(`${language}: category buttons lost their styling after a live language change`, { cause: error }); }
+      assert.equal(await browser.evaluate("originalMain.every(node=>node.isConnected&&node.hasAttribute('data-rc-avatar-main-control'))"), true, `${language}: original controls keep their styling`);
+      const before = await browser.evaluate('nativeCalls.length');
+      await clickControl(browser, '#main-1', `${language}: translated native action`);
+      assert.equal(await browser.evaluate('nativeCalls.length'), before + 1);
+    }
+    await browser.evaluate(`(()=>{RobloxCustomizerNativeLabels=savedLabels;const row=document.createElement('div');row.id='main-row';row.setAttribute('role','tablist');originalMain.forEach((node,index)=>{const item=document.createElement('div');item.dataset.nativeKey='main-'+index;const button=document.createElement('button');button.id='main-'+index;button.setAttribute('role','tab');button.textContent=node.textContent;item.append(button);row.append(item)});document.querySelector('#main-row').replaceWith(row)})()`);
+    await browser.waitFor("document.querySelectorAll('#main-row button[data-rc-avatar-main-control]').length===8");
+    await clickControl(browser, '#main-2', 'New native tab row after a localized rerender');
+    assert.equal(await browser.evaluate("document.querySelectorAll('#inventory-card [data-rc-avatar-main-control],#body-controls [data-rc-avatar-main-control]').length"), 0);
+    assert.deepEqual(browser.errors, []);
+  });
+
 test('the installed Avatar extension follows Roblox metadata and the separate extension language setting',
   { skip: !process.env.CHROME_BIN || !process.env.CHROME_EXTENSION_TESTS, timeout: 45000 }, async t => {
     const browser = await isolatedChrome(t, 'avatar-package', {
@@ -466,7 +530,7 @@ test('the installed Avatar extension follows Roblox metadata and the separate ex
       assert.equal(await browser.evaluate("getComputedStyle(document.querySelector('#sidebar-avatar')).backgroundColor"), 'rgb(181, 57, 118)', locale);
       const state = await browser.evaluate(layout);
       const [three, two] = state.previews;
-      assert.ok(three.bottom <= two.top && three.right <= state.row.left && state.row.top < two.top, locale);
+      assert.ok(three.right <= two.left && Math.abs(three.top-two.top)<1 && two.right <= state.row.left, locale);
       const clothing = `#main-${tabsFor(locales[locale]).clothing}`;
       await clickControl(browser, clothing, locale);
       await browser.waitFor("document.querySelector('#clothing').checkVisibility()");

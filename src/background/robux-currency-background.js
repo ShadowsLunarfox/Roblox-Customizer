@@ -38,14 +38,19 @@
     return age < 30 * DAY ? { ok: true, ...cached, stale: true } : { ok: false };
   }
 
+  function requestRates(force = false) {
+    if (!pending) pending = getRates(force).finally(() => { pending = null; });
+    return pending;
+  }
+  // The sandbox delegates here only after validating its packaged iframe.
+  globalThis.RobloxCustomizerCurrencyBackground = Object.freeze({getRates:requestRates});
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type !== 'rc-currency-rates') return;
     let url;
     try { url = new URL(sender.url); } catch { return; }
     if (url.protocol !== 'https:' || !['www.roblox.com', 'roblox.com', 'create.roblox.com'].includes(url.hostname)) return;
     if (sender.id && sender.id !== chrome.runtime.id) return;
-    if (!pending) pending = getRates(message.force === true).finally(() => { pending = null; });
-    pending.then(sendResponse, () => sendResponse({ ok: false }));
+    requestRates(message.force === true).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   });
 })();

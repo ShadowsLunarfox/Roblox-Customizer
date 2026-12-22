@@ -1,10 +1,10 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icons/icon-source.png" alt="Roblox Customizer logo" width="96" height="96">
+  <img src="icons/icon-source.png" alt="ROLUCustomizer logo" width="96" height="96">
 </p>
 
-<h1 align="center">✨ Roblox Customizer</h1>
+<h1 align="center">✨ ROLUCustomizer</h1>
 
 <p align="center">
   <img src="icons/readme-banner.svg" alt="Personalize Roblox with custom backgrounds, frosted panels, and tools for Home, friends, avatars, games, and servers." width="100%">
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ Preview</strong></summary>
 
 <p align="center">
-  <img src="icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer promotional preview" width="100%">
+  <img src="icons/marquee-promo-1400x560.jpg" alt="ROLUCustomizer promotional preview" width="100%">
 </p>
 
 </details>
@@ -71,17 +71,18 @@ For manual updates, replace the files, select **Reload** on the extension's mana
 
 On your first visit, the extension asks you to accept its Terms of Service. Acceptance is remembered in this browser, including after **Reset All**.
 
-A first-use guide automatically appears on your first Roblox visit, after language and extension notices. It shows both settings shortcuts: **Roblox gear → Roblox Customizer**, or the **Roblox Customizer browser toolbar icon** while on Roblox, and includes an **Open settings** button. The update announcement follows the guide; neither requires opening settings first. Dismissals are remembered separately, and a new announcement ID only shows the new announcement again.
+A first-use guide automatically appears on your first Roblox visit, after language and extension notices. It shows both settings shortcuts: **Roblox gear → ROLUCustomizer**, or the **ROLUCustomizer browser toolbar icon** while on Roblox, and includes an **Open settings** button. The update announcement follows the guide; neither requires opening settings first. Dismissals are remembered separately, and a new announcement ID only shows the new announcement again.
 
 <a id="quick-start"></a>
 
 ## 🚀 Quick start
 
-Open Roblox, then click the extension's toolbar icon or **Roblox Customizer** in Roblox's settings gear menu. Settings save automatically.
+Open Roblox, then click the extension's toolbar icon or **ROLUCustomizer** in Roblox's settings gear menu. Settings save automatically.
 
 | Settings category | What you can manage |
 | --- | --- |
 | **Appearance** | Background files, dimming, glass blur and opacity, transparency, custom colors, and website fonts. |
+| **Features** | Toggle the avatar sandbox, badge completion and comparison, saved private-server links, inventory acquisition dates, and limited-time sale countdowns independently. Turning a feature off preserves its saved data. |
 | **Home page** | The Home banner, greetings, clock, friend rows, recommendations, playtime, and recent-server recording. |
 | **Pinned Games** | Enable or disable pinning, and view saved games and folders. |
 | **Social** | Enable X and YouTube feeds separately on Game, Community, and Profile pages. |
@@ -122,6 +123,8 @@ Removing friends changes your Roblox relationships and cannot be undone by the e
 ### 🎮 Games and servers
 
 - View badge and gamepass details, private-server cards, and a **Game notes** panel on game pages.
+- Load badge completion across all pages, search earned or missing badges, and compare with a user by username or profile link. Partial loads are labeled, and loading can be stopped and continued.
+- Save private-server links with names and notes on the game's Servers page. Collections are local to this browser and have their own JSON import/export; they are separate from full settings backups.
 - Search public servers using player ranges, not-full status, country, city, and ping. Use connection sorting, shuffle, random join, and preferred-city fallback.
 - Choose regions on an interactive globe by dragging, zooming, clicking a country, or searching its name.
 - See server performance, Roblox-reported language matches, and running place versions when that data is available. Language matches follow Roblox's website language and do not confirm what players actually speak.
@@ -131,7 +134,9 @@ Server filters reset on refresh or navigation. Locations and counts reflect load
 
 ### 🧍 Avatars and animation previews
 
+- Select **Open avatar sandbox** in **Avatar tools** or extension settings to open the local [avatar sandbox](https://www.roblox.com/avatar-sandbox) in the current Roblox tab. Search catalog items or paste an item/bundle link to try them on, switch R6/R15, edit colors and proportions, undo changes, and save up to 20 local outfits. Drafts restore after refresh. Use the sandbox's JSON import/export for backups; sandbox outfits are separate from full settings backups. Previewing does not purchase items or change your real avatar. Resource availability depends on Roblox.
 - Use Roblox's native 3D avatar preview alongside a separate 2D preview, with responsive category and inventory layouts.
+- In the sandbox's **More filters**, show only items owned by the signed-in account or hide owned items. Failed ownership checks remain errors instead of being treated as unowned.
 - Expand **Avatar tools** on **My avatar** to edit six RGB body colors or adjust supported equipped accessories' position, rotation, and scale within Roblox's limits.
 - Preview changes locally, then select **Apply colors** or **Apply accessory** to update your signed-in avatar. Refresh the page to update Roblox's native preview.
 - On animation bundle, individual animation, and emote pages, select **Preview on my avatar** to play the motion on your current avatar with its accessories. Native action selection and playback controls stay synchronized.
@@ -141,6 +146,8 @@ Animation previews use an R15 rig, run locally, and pause off-screen or in backg
 ### 🧰 Item details and resource explorer
 
 - Extend native catalog, bundle, library, and Creator Store asset details with IDs, available dates, and reported sales or quantity fields. Copy IDs without replacing existing purchase or try-on controls.
+- Show acquisition dates on inventory cards using Roblox's native ownership records. Limited copies match instance IDs or serial numbers where available; unavailable dates are left blank.
+- Show a live countdown and the exact sale end time on timed catalog items and bundles when Roblox provides a deadline. Countdown updates run locally and pause in background tabs; reaching the deadline triggers one fresh lookup.
 - Load accessible resources on demand to browse an object tree, inspect read-only properties, follow references, search, copy values, and export files.
 - Read XML, JSON, and RBXM models, including LZ4 and Zstandard compression, and preview supported images, audio, and video.
 

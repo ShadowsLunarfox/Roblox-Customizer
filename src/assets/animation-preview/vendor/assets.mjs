@@ -1,5 +1,13 @@
 // Base rig and compositing data from RoAvatar 263775de79d82a5d009a2538a1d04d1f530d41e0; see asset-data.LICENSE and asset-data.json.
 export const builtinAssets={
+  "72388106457735": "./asset-data/rbxasset/avatar/meshes/rightleg.mesh",
+  "90013209978879": "./asset-data/rbxasset/avatar/meshes/leftleg.mesh",
+  "111146997566389": "./asset-data/rbxasset/avatar/meshes/rightarm.mesh",
+  "107015122138989": "./asset-data/rbxasset/avatar/meshes/leftarm.mesh",
+  "85617550700848": "./asset-data/rbxasset/avatar/meshes/torso.mesh",
+  "126076136486265": "./asset-data/rbxasset/textures/face.png",
+  "84927473172716": "./asset-data/rbxasset/avatar/heads/head.mesh",
+  "134202675113006": "./asset-data/RigR6.rbxm",
   "117612227055721": "./asset-data/RigR15.rbxm",
   "128898737887110": "./asset-data/rbxasset/avatar/compositing/R15CompositTorsoBase.mesh",
   "130403245999873": "./asset-data/rbxasset/avatar/compositing/R15CompositRightArmBase.mesh",

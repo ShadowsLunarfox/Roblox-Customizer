@@ -106,5 +106,6 @@ test('vendored animation renderer stays unmodified and includes corresponding so
   assert.equal(hash('third_party/roavatar-renderer-1.9.12-source.tar.gz'),'a158ccffcf308619eca67ca1b90f7ce6ace0b37b1d3cfc94108b8a2f5ff89cc3');
   for(const name of ['roavatar-renderer','three','postprocessing','n8ao','react','react-dom','fflate','fzstd','draco'])assert.ok(fs.readFileSync(`src/assets/animation-preview/vendor/${name}.LICENSE`,'utf8').length>500);
   const data=JSON.parse(fs.readFileSync('src/assets/animation-preview/vendor/asset-data.json','utf8'));
-  assert.equal(data.files.length,20);for(const file of data.files)assert.equal(hash('src/assets/animation-preview/vendor/asset-data/'+file.file),file.sha256,'Bundled rig and compositing assets retain their source hashes');
+  assert.equal(data.files.length,28);for(const file of data.files)assert.equal(hash('src/assets/animation-preview/vendor/asset-data/'+file.file),file.sha256,'Bundled rig and compositing assets retain their source hashes');
+  assert.ok(data.files.some(file=>file.file==='RigR6.rbxm'),'Both avatar rigs are available locally');
 });

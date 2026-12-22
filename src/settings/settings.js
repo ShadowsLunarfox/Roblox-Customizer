@@ -41,6 +41,13 @@
     { key: 'showHomeFriends', id: 'rc-show-home-friends', attribute: 'data-rc-hide-home-friends', label: 'Show Roblox friends list' },
     { key: 'showPinnedFriends', id: 'rc-show-pinned-friends', attribute: 'data-rc-hide-pinned-friends', label: 'Show pinned friends' }
   ];
+  const FEATURES = [
+    { key: 'showAvatarSandbox', id: 'rc-show-avatar-sandbox', label: 'Enable avatar sandbox' },
+    { key: 'showBadgeComparison', id: 'rc-show-badge-comparison', label: 'Enable badge completion & comparison' },
+    { key: 'showPrivateServerLinks', id: 'rc-show-private-server-links', label: 'Enable saved private server links' },
+    { key: 'showInventoryObtainedDates', id: 'rc-show-inventory-obtained-dates', label: 'Show inventory acquisition dates' },
+    { key: 'showSaleCountdown', id: 'rc-show-sale-countdown', label: 'Show limited-time sale countdowns' }
+  ];
   const DEFAULTS = {
     source: 'none', url: '', urlType: 'auto', fileKey: '', fileName: '',
     fit: 'cover', dim: 20, glassBlur: 18, glassOpacity: 62, uiLanguage: 'auto',
@@ -55,6 +62,7 @@
     clockShowSeconds: true, clockShowDate: true, clockHour12: false,
     ...Object.fromEntries(HOME_BANNER.map(control => [control.key, true])),
     ...Object.fromEntries(HOME_FRIENDS.map(control => [control.key, true])),
+    ...Object.fromEntries(FEATURES.map(control => [control.key, true])),
     ...Object.fromEntries(FEED_VISIBILITY.map(control => [control.key, true]))
   };
   let settings = { ...DEFAULTS };
@@ -136,6 +144,7 @@
     saved.experimentalCustomColors = saved.experimentalCustomColors === true;
     for (const control of HOME_BANNER) saved[control.key] = saved[control.key] !== false;
     for (const control of HOME_FRIENDS) saved[control.key] = saved[control.key] !== false;
+    for (const control of FEATURES) saved[control.key] = saved[control.key] !== false;
     saved.showPinnedGames = saved.showPinnedGames !== false;
     if (globalThis.RobloxCustomizerFonts) Object.assign(saved, globalThis.RobloxCustomizerFonts.normalize(saved));
     for (const key of ['customTextColor', 'customBackgroundColor', 'customAccentColor']) {
@@ -1164,7 +1173,7 @@
     icon.width = 24;
     icon.height = 24;
     icon.setAttribute('aria-hidden', 'true');
-    brand.append(icon, document.createTextNode('Roblox Customizer'));
+    brand.append(icon, document.createTextNode('ROLUCustomizer'));
     entry.replaceChildren(brand);
   }
 
@@ -1205,7 +1214,7 @@
         entry.removeAttribute('aria-expanded');
         entry.classList.remove('active', 'selected');
         entry.classList.add('rc-settings-menu-entry');
-        entry.setAttribute('aria-label', 'Open Roblox Customizer settings');
+        entry.setAttribute('aria-label', 'Open ROLUCustomizer settings');
         entry.setAttribute('aria-haspopup', 'dialog');
         if (entry.tagName === 'BUTTON') entry.type = 'button';
         else entry.setAttribute('tabindex', '0');
@@ -1223,7 +1232,7 @@
     link.className = 'rbx-menu-item rc-settings-menu-entry';
     link.href = '#';
     setMenuBrand(link);
-    link.setAttribute('aria-label', 'Open Roblox Customizer settings');
+    link.setAttribute('aria-label', 'Open ROLUCustomizer settings');
     link.setAttribute('aria-haspopup', 'dialog');
     item.append(link);
     menu.prepend(item);
@@ -1400,6 +1409,8 @@
     if (!previous || FEED_VISIBILITY.some(control => previous[control.key] !== settings[control.key])) {
       document.dispatchEvent(new CustomEvent('rc-game-feed-preferences-changed'));
     }
+    globalThis.RobloxCustomizerFeaturePreferences?.set(settings);
+    refreshFeatureControls();
     applyAppearance();
     refreshEffectControls();
     refreshColorControls();
@@ -1861,6 +1872,16 @@
     warning.querySelector('#rc-reset-cancel').focus();
   }
 
+  function refreshFeatureControls() {
+    if (!modal) return;
+    for (const control of FEATURES) {
+      const input = modal.querySelector(`#${control.id}`);
+      if (input) input.checked = settings[control.key] !== false;
+    }
+    const launcher = modal.querySelector('.rc-settings-sandbox');
+    if (launcher) launcher.hidden = settings.showAvatarSandbox === false;
+  }
+
   function organizeSettingsCategories() {
     const dialog = modal.querySelector('.rc-settings-dialog');
     const layout = document.createElement('div');
@@ -1873,6 +1894,7 @@
     const categories = [
       { id: 'appearance', title: 'Appearance', nodes: ['.rc-default-source', '.rc-settings-field',
         '.rc-settings-options', '.rc-settings-glass', '.rc-settings-colors', '.rc-settings-fonts'] },
+      { id: 'features', title: 'Features', nodes: ['.rc-settings-features', '.rc-settings-sandbox'] },
       { id: 'home', title: 'Home page', nodes: ['.rc-settings-home', '#rc-playtime-settings', '#rc-server-history-settings'] },
       { id: 'pinned-games', title: 'Pinned Games', nodes: ['.rc-settings-pinned-games'] },
       { id: 'social', title: 'Social', nodes: ['.rc-settings-social'] },
@@ -1977,7 +1999,7 @@
         <div class="rc-settings-heading">
           <div class="rc-settings-brand">
             <img class="rc-brand-icon" src="${chrome.runtime.getURL('icons/icon-128.png')}" width="36" height="36" alt="" aria-hidden="true">
-            <h2 id="rc-settings-title">Roblox Customizer</h2>
+            <h2 id="rc-settings-title">ROLUCustomizer</h2>
           </div>
           <button type="button" id="rc-close" class="rc-icon-button" aria-label="Close">&times;</button>
         </div>
@@ -2002,6 +2024,11 @@
           </select>
         </div>
         <div id="rc-currency-settings" class="rc-settings-currency"></div>
+        <section class="rc-settings-features">
+          ${FEATURES.map(control => `<label for="${control.id}" class="rc-settings-toggle"><input id="${control.id}" type="checkbox"> ${control.label}</label>`).join('')}
+          <p class="rc-settings-hint">Turning off a feature keeps your saved data.</p>
+        </section>
+        <section class="rc-settings-sandbox"><h3>Avatar sandbox</h3><p class="rc-settings-hint">Try on catalog items and save outfits locally.</p><button id="rc-open-sandbox" type="button" class="rc-button rc-button-secondary">Open avatar sandbox</button><p id="rc-sandbox-launch-status" role="status"></p></section>
         <label class="rc-source-label rc-default-source"><input type="radio" name="rc-source" value="none"> Roblox default background</label>
         <div class="rc-settings-field">
           <label class="rc-source-label"><input type="radio" name="rc-source" value="file"> Local file</label>
@@ -2152,7 +2179,7 @@
           <p class="rc-settings-hint">Game notes are included in backups and replaced when importing.</p>
           <p class="rc-settings-hint">Backups include extension appearance, language, Home and social settings, currency preference, pinned games and folders, hidden recommendations, and playtime for every recorded Roblox account. A saved background file or URL is included when present.</p>
           <p class="rc-settings-hint">Import replaces the backed-up settings, pinned games, folders, and playtime histories in this browser; it does not merge them. Playtime remains linked to its original Roblox account and does not become the current account's playtime. Roblox account data, Robux, purchases, and game progress are not included.</p>
-          <p class="rc-settings-hint">Only Roblox Customizer JSON backups up to 256 MB can be imported. Live playtime samples and exchange-rate or social-feed caches are not included.</p>
+          <p class="rc-settings-hint">Only ROLUCustomizer JSON backups up to 256 MB can be imported. Live playtime samples and exchange-rate or social-feed caches are not included.</p>
           <div class="rc-backup-actions">
             <button type="button" id="rc-export-backup" class="rc-button rc-button-secondary">Export backup</button>
             <button type="button" id="rc-import-backup" class="rc-button rc-button-secondary">Import backup</button>
@@ -2178,7 +2205,7 @@
               </div>
               <button id="rc-support-copy-qq" class="rc-button rc-button-secondary" type="button">Copy group number</button>
               <a id="rc-support-qq-qr" class="rc-support-qr-link" href="${chrome.runtime.getURL('src/settings/assets/qq-group-qr.jpg')}" target="_blank" rel="noopener noreferrer" aria-label="Open QQ group QR code">
-                <img src="${chrome.runtime.getURL('src/settings/assets/qq-group-qr.jpg')}" width="1284" height="2286" loading="lazy" decoding="async" alt="QQ group QR code for Roblox Customizer">
+                <img src="${chrome.runtime.getURL('src/settings/assets/qq-group-qr.jpg')}" width="1284" height="2286" loading="lazy" decoding="async" alt="QQ group QR code for ROLUCustomizer">
                 <span>Open full-size QR code</span>
               </a>
             </article>
@@ -2215,12 +2242,22 @@
     document.body.append(modal);
     updateLegalLinks();
     modal.querySelector('#rc-view-updates').addEventListener('click', () => globalThis.RobloxCustomizerUpdateAnnouncement?.open());
+    modal.querySelector('#rc-open-sandbox').addEventListener('click', async event => {
+      const button=event.currentTarget;button.disabled=true;
+      try { const result=globalThis.RobloxCustomizerSandboxPage?.open();if(!result?.opened)throw Error('This tool is unavailable.');await closeModal(); }
+      catch(error){modal?.querySelector('#rc-sandbox-launch-status')?.replaceChildren(document.createTextNode(globalThis.RobloxCustomizerI18n?.t(error.message)||error.message));}
+      finally{button.disabled=false;}
+    });
     if (enhancementsEnabled()) {
       globalThis.RobloxCustomizerCurrency?.mountSettings(modal.querySelector('#rc-currency-settings'));
       globalThis.RobloxCustomizerPlaytimeUI?.mountSettings(modal.querySelector('#rc-playtime-settings'));
       globalThis.RobloxCustomizerServerHistoryUI?.mountSettings(modal.querySelector('#rc-server-history-settings'));
     }
     organizeSettingsCategories();
+    refreshFeatureControls();
+    for (const control of FEATURES) modal.querySelector(`#${control.id}`).addEventListener('change', event => {
+      changeSettings({ ...settings, [control.key]: event.target.checked }, true);
+    });
     const support = modal.querySelector('.rc-settings-support');
     support.querySelector('#rc-support-copy-qq').addEventListener('click', async () => {
       const status = support.querySelector('#rc-support-copy-status');
@@ -2421,7 +2458,7 @@
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
     if (!enhancementsEnabled()) {
-      for (const node of modal.querySelectorAll('.rc-settings-glass, #rc-settings-category-home, #rc-settings-category-pinned-games, #rc-settings-category-social, #rc-settings-category-currency, #rc-settings-category-data, #rc-reset-all, .rc-action-spacer')) {
+      for (const node of modal.querySelectorAll('.rc-settings-glass, #rc-settings-category-features, #rc-settings-category-home, #rc-settings-category-pinned-games, #rc-settings-category-social, #rc-settings-category-currency, #rc-settings-category-data, #rc-reset-all, .rc-action-spacer')) {
         node.hidden = true;
         for (const input of node.querySelectorAll('input, select, button')) input.disabled = true;
       }
@@ -2480,6 +2517,7 @@
     if (changes.pinnedGames || changes.pinnedGameFolders) void loadPinnedLibrary();
     if (!changes[STORAGE_KEY]) return;
     if (changes[STORAGE_KEY].newValue?._writer === writerId) return;
+    settingsChanged = true;
     const previous = settings;
     settings = currentSettings(changes[STORAGE_KEY].newValue);
     const sourceControl = [...(modal?.querySelectorAll('input[name="rc-source"]') || [])]
@@ -2623,6 +2661,6 @@
     applyCurrentSettings();
   }).catch(error => {
     applyCurrentSettings();
-    console.warn('Roblox Customizer: Could not load background settings.', error);
+    console.warn('ROLUCustomizer: Could not load background settings.', error);
   });
 })();

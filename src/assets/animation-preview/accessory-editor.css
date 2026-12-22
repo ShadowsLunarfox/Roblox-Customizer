@@ -1,0 +1,11 @@
+:root{color-scheme:dark}*{box-sizing:border-box}html,body,#viewport{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 35%,#263750,#101722 75%);touch-action:none}
+#viewport{position:absolute;inset:0}#viewport>div,#viewport canvas{display:block;width:100%;height:100%}
+#gizmo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#selection[hidden]{display:none}#outline{fill:none;stroke:#f6c85c;stroke-width:1.5;stroke-dasharray:5 4;opacity:.85}
+[data-axis]{fill:none;stroke-width:5;stroke-linecap:round;pointer-events:stroke;cursor:grab;filter:drop-shadow(0 1px 2px #000)}
+[data-axis=X]{stroke:#ff777e}[data-axis=Y]{stroke:#70e3a3}[data-axis=Z]{stroke:#72b4ff}
+[data-axis]:hover{stroke-width:8}[data-label]{font:bold 14px Arial;paint-order:stroke;stroke:#101722;stroke-width:3;pointer-events:none}
+[data-label=X]{fill:#ff777e}[data-label=Y]{fill:#70e3a3}[data-label=Z]{fill:#72b4ff}
+#move-center{fill:#f6c85c;stroke:#17212e;stroke-width:2;pointer-events:all;cursor:move}
+body[data-dragging] [data-axis],body[data-dragging] #move-center{cursor:grabbing}

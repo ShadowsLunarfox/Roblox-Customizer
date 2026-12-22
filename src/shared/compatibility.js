@@ -20,7 +20,7 @@
       if (language) await storage.set({ [STORAGE_KEY]: language });
       else if (storedLanguage) await storage.remove(STORAGE_KEY);
       storedLanguage = language;
-    }).catch(error => console.warn('Roblox Customizer: Could not save language compatibility.', error));
+    }).catch(error => console.warn('ROLUCustomizer: Could not save language compatibility.', error));
     return persistence;
   }
 

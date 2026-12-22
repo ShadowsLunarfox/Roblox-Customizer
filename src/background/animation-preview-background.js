@@ -7,9 +7,16 @@
     try{
       if(sender.id!==chrome.runtime.id||!(sender.frameId>0))return null;
       const frame=new URL(sender.url),page=new URL(sender.tab?.url);
-      if(frame.protocol!=='chrome-extension:'||frame.hostname!==chrome.runtime.id||frame.pathname!=='/src/assets/animation-preview/renderer.html')return null;
+      if(frame.protocol!=='chrome-extension:'||frame.hostname!==chrome.runtime.id)return null;
       if(page.protocol!=='https:'||!['www.roblox.com','roblox.com'].includes(page.hostname))return null;
       const pathname=root.RobloxCustomizerRoutes?.pathname(page.pathname)||page.pathname;
+      if(frame.pathname==='/src/assets/animation-preview/accessory-editor.html'){
+        const userId=Number(frame.searchParams.get('userId'));
+        return message.type==='rc-avatar-editor-preview'&&/^\/my\/avatar(?:\/|$)/.test(pathname)
+          &&positive(userId)&&message.userId===userId&&frame.searchParams.getAll('userId').length===1
+          &&message.assetId===undefined&&message.bundleId===undefined?{id:userId,itemType:'Editor'}:null;
+      }
+      if(frame.pathname!=='/src/assets/animation-preview/renderer.html'||message.type==='rc-avatar-editor-preview')return null;
       const match=pathname.match(/^\/(bundles|catalog)\/(\d+)(?:\/|$)/),id=Number(match?.[2]);
       const itemType=match?.[1]==='catalog'?'Asset':'Bundle',key=itemType==='Asset'?'assetId':'bundleId',other=itemType==='Asset'?'bundleId':'assetId';
       return positive(id)&&id===message[key]&&message[other]===undefined&&frame.searchParams.getAll(key).length===1
@@ -73,8 +80,25 @@
   }
   async function handle(message,sender){
     const source=context(message,sender);if(!source)return null;
-    if(message.action==='load')return load(source.id,source.itemType);
+    if(message.action==='load'){
+      if(source.itemType!=='Editor')return load(source.id,source.itemType);
+      const user=await json('https://users.roblox.com/v1/users/authenticated');
+      if(user.id!==source.id)throw Error('Your Roblox account changed. Reload the editor.');
+      const [avatar,rules]=await Promise.all([
+        json('https://avatar.roblox.com/v4/avatar?selectionTypes=0&selectionTypes=1&selectionTypes=2&selectionTypes=3&selectionTypes=4&selectionTypes=5&selectionTypes=6'),
+        json('https://avatar.roblox.com/v1/avatar-rules')
+      ]);
+      const current=await json('https://users.roblox.com/v1/users/authenticated');
+      if(current.id!==user.id)throw Error('Your Roblox account changed. Reload the editor.');
+      const assets=(avatar.avatarModel||avatar.outfitModel)?.assets;
+      if(!Array.isArray(assets))throw Error('Could not load the avatar preview. Try again.');
+      return {userId:user.id,avatar,assets:assets.map(asset=>({id:Number(asset.id),name:asset.name,meta:asset.meta||{},
+        bounds:root.RobloxCustomizerAssetCore.boundsFor(rules,asset.assetType?.id)})).filter(asset=>asset.bounds)};
+    }
     if(message.action!=='fetch')return null;
+    return fetchResource(message);
+  }
+  async function fetchResource(message){
     const method=message.method||'GET',rule=allowedRequest(message.url,method,message.body);if(!rule)throw Error('This preview request is not supported.');
     const headers={};for(const [name,value]of Object.entries(message.headers||{}))if(/^(?:accept|roblox-assetformat)$/i.test(name)&&typeof value==='string'&&value.length<200)headers[name]=value;
     if(rule.json){headers['content-type']='application/json';if(csrf)headers['x-csrf-token']=csrf;}
@@ -83,9 +107,9 @@
     return {status:result.status,mime:result.mime,base64:btoa(text)};
   }
   chrome.runtime.onMessage.addListener((message,sender,respond)=>{
-    if(message?.type!=='rc-animation-preview')return;
+    if(!['rc-animation-preview','rc-avatar-editor-preview'].includes(message?.type))return;
     if(!context(message,sender))return;
     handle(message,sender).then(respond,error=>respond({error:error.message||'Could not load the avatar preview. Try again.'}));return true;
   });
-  root.RobloxCustomizerAnimationPreviewBackground=Object.freeze({handle,allowedRequest,context});
+  root.RobloxCustomizerAnimationPreviewBackground=Object.freeze({handle,allowedRequest,context,fetchResource});
 })(globalThis);

@@ -35,10 +35,16 @@ test('The first top-level document-start entry applies appearance before heavier
   const first = manifest.content_scripts[0];
   assert.equal(first.run_at, 'document_start');
   assert.notEqual(first.all_frames, true);
-  assert.deepEqual(first.css, ['src/shared/startup.css']);
+  assert.deepEqual(first.css, ['src/shared/startup.css', 'src/pages/avatar/avatar-page.css', 'src/sandbox/sandbox-page.css']);
   assert.deepEqual(first.js, ['src/shared/routes.js', 'src/shared/compatibility.js',
     'src/shared/dialogs.js', 'src/shared/startup.js']);
   assert.equal(manifest.content_scripts.flatMap(entry => entry.js || []).filter(file => file === 'src/shared/startup.js').length, 1);
+  const avatar = manifest.content_scripts.findIndex(entry => entry.js?.includes('src/pages/avatar/avatar-page.js'));
+  const labels = manifest.content_scripts.findIndex(entry => entry.js?.includes('src/shared/native-labels.js'));
+  const settings = manifest.content_scripts.findIndex(entry => entry.js?.includes('src/settings/settings.js'));
+  assert.ok(avatar > labels && avatar < settings, 'Avatar layout runs after shared helpers and before other page enhancements');
+  assert.equal(manifest.content_scripts[avatar].run_at, 'document_start');
+  assert.equal(manifest.content_scripts.flatMap(entry => entry.js || []).filter(file => file === 'src/pages/avatar/avatar-page.js').length, 1);
 });
 
 test('Service worker is bundled from current sources without startup script imports', () => {

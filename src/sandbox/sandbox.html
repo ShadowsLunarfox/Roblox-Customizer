@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar sandbox · ROLUCustomizer</title>
+<link rel="icon" href="../../icons/icon-48.png"><link rel="stylesheet" href="../shared/theme.css"><link rel="stylesheet" href="../shared/fonts.css"><link rel="stylesheet" href="sandbox.css">
+<link rel="stylesheet" href="../assets/animation-preview/preview-scenes.css">
+</head><body class="dark-theme" id="rc-avatar-sandbox">
+<header class="app-header"><a class="brand" href="https://www.roblox.com/my/avatar" target="_blank" rel="noopener noreferrer"><img src="../../icons/icon-48.png" width="36" height="36" alt=""><span>ROLUCustomizer</span></a><span class="mode-badge">Avatar sandbox</span><button id="theme" class="quiet" type="button">Switch theme</button></header>
+<main class="app-main">
+  <div class="page-heading"><h1>Avatar sandbox</h1><div class="local-badge"><span aria-hidden="true">●</span><span>Runs locally on this device</span></div></div>
+  <div class="workspace">
+    <aside id="equipped-panel" class="equipped-panel panel" aria-labelledby="equipped-heading">
+      <div class="section-heading equipped-heading"><h2 id="equipped-heading">Equipped items</h2><span id="equipped-count" class="count" data-rc-i18n-ignore>0</span><button id="equipped-close" type="button" aria-label="Close">×</button></div>
+      <ul id="equipped" class="equipped-list" aria-labelledby="equipped-heading" tabindex="0"></ul>
+      <div class="equipped-total" aria-live="polite"><div class="equipped-total-heading"><span id="equipped-total-label">Estimated total</span><strong id="equipped-total-value" data-rc-i18n-ignore>R$ 0</strong></div><small id="equipped-total-equivalent" class="item-equivalent"></small><p id="equipped-price-status" class="status"></p><p class="equipped-total-note">Bundles are counted once; owned items are not deducted.</p><button id="equipped-retry" type="button" hidden>Retry</button></div>
+    </aside>
+    <section class="preview-panel panel" aria-labelledby="preview-heading">
+      <div class="section-heading"><h2 id="preview-heading">3D Preview</h2><div class="segmented" aria-label="Avatar rig"><button id="rig-r6" type="button" aria-pressed="false">R6</button><button id="rig-r15" type="button" aria-pressed="true">R15</button></div></div>
+      <div class="stage"><div id="viewport" aria-label="3D avatar preview"></div><p id="render-status" role="status">Loading 3D preview…</p><button id="camera" class="camera-button" type="button">Center camera</button></div>
+      <p class="camera-hint">Drag to rotate · Scroll to zoom</p>
+      <div class="preview-controls" role="region" aria-label="Avatar tools" tabindex="0">
+      <button id="equipped-toggle" class="equipped-toggle" type="button" aria-expanded="false" aria-controls="equipped-panel"><span>Equipped items</span><span id="equipped-toggle-count" class="count" data-rc-i18n-ignore>0</span></button>
+      <div class="preview-options">
+      <label class="motion-control"><span>Animation preview</span><select id="motion"><option value="pause">Paused</option><option value="idle">Idle</option><option value="walk">Walk</option><option value="run">Run</option><option value="jump">Jump</option><option value="swim">Swim</option><option value="climb">Climb</option></select></label>
+      <label class="motion-control"><span>Preview scene</span><select id="preview-scene"></select></label>
+      </div>
+      <div class="preview-actions"><button id="import-avatar" class="primary" type="button">Import current avatar</button><button id="reset" type="button">Reset sandbox</button><button id="undo" type="button" disabled>Undo</button><button id="redo" type="button" disabled>Redo</button></div>
+      <p id="action-status" class="status" role="status" aria-live="polite"></p>
+      <form id="user-avatar-form" class="user-avatar-form" aria-labelledby="user-avatar-heading">
+        <label id="user-avatar-heading" for="user-avatar-reference">View a user's avatar</label>
+        <div class="user-avatar-fields"><input id="user-avatar-reference" type="text" maxlength="300" placeholder="Username or profile link" aria-label="Username or profile link" required autocomplete="off" autocapitalize="none" spellcheck="false"><button id="load-user-avatar" type="submit">Load avatar</button></div>
+        <p class="user-avatar-hint">Loads their current outfit into this sandbox. You can undo this change.</p>
+        <p id="user-avatar-status" class="status" role="status" aria-live="polite"></p>
+        <a id="user-avatar-profile" target="_blank" rel="noopener noreferrer" data-rc-i18n-ignore hidden></a>
+      </form>
+      <details class="body-editor"><summary>Body colors &amp; proportions</summary><div id="body-colors" class="color-grid"></div><div id="body-scales" class="scale-grid"></div></details>
+      <details class="presets"><summary id="saved-heading">Saved outfits</summary><div class="outfit-save"><label class="sr-only" for="outfit-name">Outfit name</label><input id="outfit-name" maxlength="80" placeholder="Outfit name"><button id="save-outfit" class="primary" type="button">Save outfit</button></div><div id="presets" class="preset-list"></div><div class="file-actions"><button id="export" type="button">Export outfit</button><button id="import" type="button">Import outfit</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><p>Outfits stay on this device. Trying on items does not purchase or equip them on Roblox.</p></details>
+      </div>
+    </section>
+    <section class="catalog-panel" aria-labelledby="catalog-heading">
+      <div class="catalog-tools panel"><div class="section-heading"><h2 id="catalog-heading">Explore items</h2><span class="catalog-label">ROBLOX CATALOG</span></div>
+        <form id="search-form" class="search-form"><label class="sr-only" for="keyword">Search catalog</label><input id="keyword" type="search" maxlength="100" placeholder="Search catalog" autocomplete="off"><label class="sr-only" for="category">Category</label><select id="category"><option value="11">Accessories</option><option value="3">Clothing</option><option value="4">Body</option><option value="12">Animations</option><option value="1">All items</option></select><button class="primary" type="submit">Search</button></form>
+        <div class="filter-toolbar"><div class="quick-filters" role="group" aria-label="Quick filters"><button id="filter-popular" type="button" aria-pressed="false">Popular</button><button id="filter-limited" type="button" aria-pressed="false">Limited items</button><button id="filter-ugc" type="button" aria-pressed="false">UGC</button><button id="filter-free" type="button" aria-pressed="false">Free</button></div><button id="more-filters" class="filter-toggle" type="button" aria-expanded="false" aria-controls="catalog-filters">More filters</button></div>
+        <div id="catalog-filters" class="catalog-filters" hidden>
+          <label><span>Item category</span><select id="subcategory"></select></label>
+          <label><span>Item source</span><select id="item-source"><option value="all">All creators</option><option value="ugc">UGC creators</option><option value="roblox">Roblox</option></select></label>
+          <label><span>Item ownership</span><select id="ownership"><option value="all">All items</option><option value="owned">Owned items only</option><option value="unowned">Hide owned items</option></select></label>
+          <label><span>Sort items</span><select id="sort"><option value="0">Relevance</option><option value="2">Best selling</option><option value="1">Most favorited</option><option value="3">Recently updated</option><option value="4">Price: low to high</option><option value="5">Price: high to low</option></select></label>
+          <label><span>Ranking period</span><select id="sort-period" disabled><option value="5">All time</option><option value="1">Past day</option><option value="3">Past week</option><option value="4">Past month</option></select></label>
+          <label><span>Min price (Robux)</span><input id="min-price" type="number" min="0" max="2147483647" step="1" inputmode="numeric" form="search-form"></label>
+          <label><span>Max price (Robux)</span><input id="max-price" type="number" min="0" max="2147483647" step="1" inputmode="numeric" form="search-form"></label>
+          <label class="sale-filter"><input id="on-sale" type="checkbox"><span>On sale only</span></label><button id="reset-filters" type="button">Reset filters</button>
+        </div>
+        <form id="item-form" class="item-form"><label class="sr-only" for="item-reference">Item link or ID</label><input id="item-reference" placeholder="Item link or ID" maxlength="500" required><label class="sr-only" for="item-kind">Item type</label><select id="item-kind"><option value="Asset">Item</option><option value="Bundle">Bundle</option></select><button type="submit">Try on</button></form>
+      </div>
+      <div class="catalog-results" role="region" aria-label="Explore items" tabindex="0">
+      <p id="catalog-status" class="status" role="status" aria-live="polite"></p><div id="catalog" class="item-grid" aria-busy="false"></div><div class="catalog-pagination"><p id="catalog-load-status" class="status" role="status" aria-live="polite"></p><button id="catalog-retry" type="button" hidden>Retry</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="../shared/i18n.js"></script><script src="../currency/robux-currency-core.js"></script><script src="appearance-core.js"></script><script src="sandbox-appearance.js"></script><script src="sandbox-core.js"></script>
+<script src="../assets/animation-preview/preview-scene.js"></script><script src="../assets/animation-preview/vendor/draco_decoder.js"></script><script type="module" src="sandbox.mjs"></script>
+</body></html>

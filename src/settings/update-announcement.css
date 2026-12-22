@@ -26,6 +26,10 @@
 #rc-update-announcement-dialog :is(p, ol, ul) { margin: 0 0 12px; color: var(--rc-text-secondary, #b8bac5); }
 #rc-update-announcement-dialog :is(ol, ul) { padding-left: 24px; }
 #rc-update-announcement-dialog li { padding-left: 3px; margin-bottom: 8px; }
+#rc-update-announcement-dialog figure { margin: 0 0 20px; min-width: 0; }
+#rc-update-announcement-dialog figure img { display: block; box-sizing: border-box; width: 100%; height: auto; border: 1px solid var(--rc-control-border, #42444d); border-radius: 10px; }
+#rc-update-announcement-dialog figure img[hidden] { display: none; }
+#rc-update-announcement-dialog figcaption { margin-top: 7px; color: var(--rc-text-secondary, #b8bac5); font-size: 12px; text-align: center; }
 #rc-update-announcement-dialog .rc-update-actions { display: flex; justify-content: flex-end; flex-shrink: 0; margin-top: 20px; }
 #rc-update-announcement-dialog button { min-height: 44px; min-width: 100px; padding: 10px 18px; border: 1px solid transparent; border-radius: 8px; background: var(--rc-accent, #335fff); color: var(--rc-accent-text, #fff); font: 600 14px/1.4 system-ui, sans-serif; cursor: pointer; }
 #rc-update-announcement-dialog button:hover { background: var(--rc-accent-hover, #244de0); }

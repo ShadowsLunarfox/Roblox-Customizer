@@ -37,7 +37,8 @@ distribution that meets GPLv3 section 6, with clear download directions and
 continued availability for the matching version. Keep all applicable licenses
 and copyright notices.
 
-The base R15 rig and compositing mesh data are copied without changes from
+The base R6/R15 rigs, classic body/head meshes, face texture and compositing
+mesh data are copied without changes from
 [RoAvatar](https://github.com/steinann/RoAvatar) at revision
 `263775de79d82a5d009a2538a1d04d1f530d41e0` (`public/assets/`). The repository's
 license is included as [asset-data.LICENSE](asset-data.LICENSE). Per-file source
@@ -47,6 +48,16 @@ upstream built-in asset IDs to these local files. These basic files are bundled
 so they do not need to be downloaded for each preview.
 
 Our UI, iframe lifecycle, and read-only request adapter are in
-`animation-bundle.js`, `renderer.mjs`, and `animation-preview-background.js`.
+`animation-bundle.js`, `renderer.mjs`, `accessory-editor.mjs`,
+`avatar-editor-dialog.js`, and `animation-preview-background.js`.
 The adapter allows Roblox resource reads and metadata queries. It does not
 expose avatar equip, purchase, outfit-save, or other account-changing requests.
+The parent accessory editor submits explicit Apply actions through the existing
+avatar-tools background handler.
+
+The local avatar sandbox uses the same unmodified renderer and resource adapter.
+Its page, draft controls and embedded Roblox route are in `src/sandbox/`; the
+read-only catalog and avatar import adapter is `sandbox-background.js`. Sandbox
+drafts and named outfits are stored locally and never submitted to account
+equip, purchase or outfit-save endpoints. The R6 rig is included for sandbox
+rig switching; its matching source path and hash are in `asset-data.json`.

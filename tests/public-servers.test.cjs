@@ -525,8 +525,8 @@ test('Next searches additional batches when the loaded servers do not match', as
   assert.equal(env.visible().length, 0);
   await env.api.navigatePublicServerPage(env.page, env.container, 1);
   env.sync();
-  assert.equal(requests, 2);
-  assert.deepEqual(env.visible().map(env.api.publicServerPlayerCount), [20, 21, 22, 23]);
+  assert.equal(requests, 3);
+  assert.deepEqual(env.visible().map(env.api.publicServerPlayerCount), [20, 21, 22, 23, 24, 25, 26, 27]);
   assert.equal(env.page.querySelector('.rc-public-server-page-number').textContent, 'Page 1');
 });
 
@@ -611,10 +611,10 @@ test('empty results keep Reset available and replacing the native list resets pa
   assert.equal(env.visible().length, 1);
 });
 
-test('Search checks more than five native batches and stops at the first matching server', async () => {
+test('Search continues beyond twenty native batches until eight matching servers fill the page', async () => {
   const env = environment(8);
-  env.api.filter.minPlayers = '60';
-  env.api.filter.maxPlayers = '60';
+  env.api.filter.minPlayers = '200';
+  env.api.filter.maxPlayers = '207';
   let requests = 0;
   env.loader(() => {
     requests += 1;
@@ -626,10 +626,10 @@ test('Search checks more than five native batches and stops at the first matchin
   assert.equal(env.page.querySelector('.rc-public-server-filter-stop').hidden, false);
   await env.api.searchPublicServers(env.page, env.container);
   await searching;
-  assert.equal(requests, 7);
-  assert.deepEqual(env.visible().map(env.api.publicServerPlayerCount), [60]);
+  assert.equal(requests, 25);
+  assert.deepEqual(env.visible().map(env.api.publicServerPlayerCount), [200, 201, 202, 203, 204, 205, 206, 207]);
   assert.equal(env.page.querySelector('.rc-public-server-page-number').textContent, 'Page 1');
-  assert.equal(env.page.querySelector('.rc-public-server-page-message').textContent, 'Found 1 matching server.');
+  assert.equal(env.page.querySelector('.rc-public-server-page-message').textContent, 'Found 8 matching servers.');
   assert.equal(env.page.querySelector('.rc-public-server-filter-search').disabled, false);
   assert.equal(env.page.querySelector('.rc-public-server-filter-stop').hidden, true);
 });
@@ -640,15 +640,15 @@ test('Search button applies the configured filters and uses cached results witho
   env.sync();
   await env.api.navigatePublicServerPage(env.page, env.container, 1);
   const input = env.page.querySelector('[data-rc-server-filter="maxPlayers"]');
-  input.value = '2';
+  input.value = '7';
   input.dispatchEvent({ type: 'input', bubbles: true });
   env.page.querySelector('.rc-public-server-filter-search').click();
   // The UI click starts the async handler, whose initial native sort is unchanged.
   for (let turn = 0; turn < 10 && env.api.publicServerBrowser(env.container).searching; turn++) await Promise.resolve();
   assert.equal(env.api.publicServerBrowser(env.container).searching, false);
-  assert.deepEqual(env.visible().map(env.api.publicServerPlayerCount), [0, 1, 2]);
+  assert.deepEqual(env.visible().map(env.api.publicServerPlayerCount), [0, 1, 2, 3, 4, 5, 6, 7]);
   assert.equal(env.page.querySelector('.rc-public-server-page-number').textContent, 'Page 1');
-  assert.match(env.page.querySelector('.rc-public-server-page-message').textContent, /Found 3/);
+  assert.match(env.page.querySelector('.rc-public-server-page-message').textContent, /Found 8/);
 });
 
 test('Search reports no matches when the public list is exhausted', async () => {
@@ -667,6 +667,26 @@ test('Search reports no matches when the public list is exhausted', async () => 
   assert.equal(env.page.querySelector('.rc-public-server-page-message').textContent,
     'No public servers match all your filters.');
   assert.equal(env.page.querySelector('.rc-public-server-filter-search').disabled, false);
+});
+
+test('Search retains partial matches and stops only after the native list ends', async () => {
+  const env=environment(1);Object.assign(env.api.filter,{country:'MY',minPlayers:'5',maxPlayers:'5'});
+  let requests=0;
+  env.loader(button=>{requests++;env.grid.append(env.card(5,requests===1?'MY':'US'));if(requests===3)button.remove();});
+  env.sync();await env.api.searchPublicServers(env.page,env.container);
+  assert.equal(requests,3);assert.equal(env.visible().length,1);
+  assert.equal(env.page.querySelector('.rc-public-server-page-message').textContent,'Found 1 matching server.');
+  assert.equal(env.page.querySelector('.rc-public-server-next').disabled,true);
+});
+
+test('Next continues through sparse pages to collect eight more matching servers',async()=>{
+  const env=environment();env.grid.append(...Array.from({length:8},()=>env.card(5,'MY')));
+  Object.assign(env.api.filter,{country:'MY',minPlayers:'5',maxPlayers:'5'});let requests=0;
+  env.loader(()=>{requests++;env.grid.append(env.card(5,requests%3===0?'MY':'US'));});
+  env.sync();await env.api.navigatePublicServerPage(env.page,env.container,1);
+  assert.equal(requests,24);assert.equal(env.visible().length,8);
+  assert.equal(env.page.querySelector('.rc-public-server-page-number').textContent,'Page 2');
+  await env.api.navigatePublicServerPage(env.page,env.container,-1);assert.equal(requests,24);
 });
 
 test('Stop cancels a search during a native request without starting additional batches', async () => {
@@ -710,9 +730,9 @@ test('editing the requirements cancels an in-flight search and keeps its results
 test('Search waits for pending country details before requesting another public batch', async () => {
   const env = environment();
   env.api.filter.country = 'MY';
-  const candidate = env.card(5, '');
-  candidate.dataset.rcServerCountryState = 'pending';
-  env.grid.append(candidate);
+  const candidates = Array.from({length:8},()=>env.card(5,''));
+  for(const candidate of candidates)candidate.dataset.rcServerCountryState = 'pending';
+  env.grid.append(...candidates);
   let requests = 0;
   env.loader(() => { requests += 1; });
   env.sync();
@@ -720,11 +740,14 @@ test('Search waits for pending country details before requesting another public 
   await Promise.resolve();
   assert.equal(requests, 0);
   assert.equal(env.api.publicServerBrowser(env.container).searching, true);
-  env.updateDetails(candidate, { rcServerCountry: 'MY', rcServerCountryState: 'known' });
+  env.updateDetails(candidates[0], { rcServerCountry: 'MY', rcServerCountryState: 'known' });
+  await Promise.resolve();
+  assert.equal(env.api.publicServerBrowser(env.container).searching,true,'One matching country does not finish the search');
+  for(const candidate of candidates.slice(1))env.updateDetails(candidate, { rcServerCountry: 'MY', rcServerCountryState: 'known' });
   await searching;
   assert.equal(requests, 0);
-  assert.deepEqual(env.visible(), [candidate]);
-  assert.equal(env.page.querySelector('.rc-public-server-page-message').textContent, 'Found 1 matching server.');
+  assert.deepEqual(env.visible(), candidates);
+  assert.equal(env.page.querySelector('.rc-public-server-page-message').textContent, 'Found 8 matching servers.');
 });
 
 test('Search loading failures offer a retry and clear the busy state', async () => {

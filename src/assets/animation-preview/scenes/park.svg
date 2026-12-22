@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#79b9e6"/><stop offset="1" stop-color="#e4f2e5"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#9abf70"/><stop offset="1" stop-color="#527e5b"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h1200v800H0z"/><circle cx="930" cy="155" r="54" fill="#fff5c7"/>
+<g fill="#fff" opacity=".65"><path d="M75 210c-24-36 30-65 49-39 24-48 92-37 100 3 45-8 63 40 17 43H75z"/><path d="M720 294c-30-36 23-67 48-41 26-35 75-25 80 10 43-3 57 33 17 34H720z"/></g>
+<path fill="#a4c7ab" d="M0 505q190-110 375 5t420-30 405 35v285H0z"/><path fill="url(#grass)" d="M0 610q310-115 615-20t585-60v270H0z"/>
+<g fill="#426f60"><path d="m95 350-65 150h34l-57 112h178l-58-112h35z"/><path d="m1090 390-58 130h30l-52 99h160l-50-99h28z"/></g><path fill="#b6c78e" opacity=".6" d="M590 565q-60 95-210 235h385q-180-150-175-235"/></svg>

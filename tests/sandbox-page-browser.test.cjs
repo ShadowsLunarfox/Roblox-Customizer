@@ -1,0 +1,92 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const http=require('node:http');
+const {test}=require('node:test');
+const {isolatedChrome,waitForDocument}=require('./helpers/chrome.cjs');
+const workspace=path.resolve(__dirname,'..');
+test('Local sandbox opens on roblox.com in the existing tab, keeps navigation, restores native nodes on Back and survives refresh',
+ {skip:!process.env.CHROME_BIN,timeout:30000},async t=>{
+  const server=http.createServer((request,response)=>{
+    const url=new URL(request.url,'http://localhost');
+    if(url.pathname==='/src/sandbox/sandbox-page.css'){response.setHeader('Content-Type','text/css');response.end(fs.readFileSync(path.join(workspace,url.pathname)));return;}
+    if(url.pathname==='/src/shared/theme.css'){response.setHeader('Content-Type','text/css');response.end(fs.readFileSync(path.join(workspace,url.pathname)));return;}
+    response.setHeader('Content-Type','text/html; charset=utf-8');
+    if(url.pathname==='/src/sandbox/sandbox.html'){response.end('<!doctype html><title>Local frame</title><p>Avatar sandbox</p>');return;}
+    const chrome='<header id="header">Roblox navigation</header><aside id="navigation"><span id="sidebar-label">Sidebar</span><ul id="sidebar-menu"><li class="selected" data-state="active"><a id="nav-avatar" class="menu-option active bg-shift-200" aria-current="page" aria-selected="true" href="/my/avatar"><span class="icon-nav-avatar"></span><span class="font-header-2">Avatar</span></a></li><li><a href="/users/inventory">Inventory</a></li></ul></aside>';
+    const view='<section id="native-view"><button id="native" onclick="window.nativeClicks=(window.nativeClicks||0)+1">Native avatar action</button><div id="native-editor">Native avatar</div></section>';
+    const body=url.searchParams.has('nested')?`<div id="container-main"><main id="content">${chrome}${view}</main></div>`:`${chrome}${url.searchParams.has('missing')?'404':`<main id="content">${view}</main>`}`;
+    response.end(`<!doctype html><title>Native Roblox page</title><link rel="stylesheet" href="/src/shared/theme.css"><link rel="stylesheet" href="/src/sandbox/sandbox-page.css"><style>:root{--rc-accent:#ff44ee;--rc-accent-text:#000;--rc-custom-accent:#ff44ee;--rc-custom-accent-text:#000}body{margin:0}#header{position:fixed;inset:0 0 auto;height:50px;z-index:100;background:#567}#navigation{position:fixed;left:0;top:50px;bottom:0;width:170px;z-index:100;background:#678}#content{margin:60px 0 0 190px}#native-editor{height:1800px}</style>${body}`);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>{server.closeAllConnections();server.close(resolve)}));
+  const browser=await isolatedChrome(t,'sandbox-route');
+  await browser.send('Page.addScriptToEvaluateOnNewDocument',{source:`const listeners=[];window.preferences=JSON.parse(localStorage.getItem('feature-fixture')||'{}');window.chrome={storage:{local:{async get(){return {customBackground:preferences}},async set(value){preferences=value.customBackground;localStorage.setItem('feature-fixture',JSON.stringify(preferences));listeners.forEach(fn=>fn({customBackground:{newValue:preferences}},'local'))}},onChanged:{addListener:fn=>listeners.push(fn)}},runtime:{getURL:path=>new URL('/'+path,location.origin).href}};window.RobloxCustomizerI18n={t:value=>value,localize(){},onChange(){}};`+fs.readFileSync('src/shared/routes.js','utf8')+fs.readFileSync('src/shared/feature-preferences.js','utf8')+fs.readFileSync('src/sandbox/sandbox-page.js','utf8')});
+  const base=`http://127.0.0.1:${server.address().port}`;
+  await browser.send('Page.navigate',{url:base+'/my/avatar'});await waitForDocument(browser,'#native');
+  await browser.evaluate("window.originalNative=document.querySelector('#native');window.nativePopstates=0;addEventListener('popstate',()=>nativePopstates++)");
+  const pageCount=async()=> (await browser.send('Target.getTargets')).targetInfos.filter(target=>target.type==='page').length;
+  await browser.waitFor("!!document.querySelector('.rc-sandbox-nav-link')");
+  await browser.evaluate("document.documentElement.setAttribute('data-rc-custom-colors','')");
+  assert.equal(await browser.evaluate("document.querySelector('#nav-avatar').closest('li').nextElementSibling.querySelector('a').textContent"),'Model sandbox','The entry sits directly below Avatar');
+  assert.equal(await browser.evaluate("document.querySelector('.rc-sandbox-nav-link').classList.contains('active')"),false,'The new entry does not copy the native active state');
+  assert.equal(await browser.evaluate("document.querySelector('.rc-sandbox-nav-link').classList.contains('bg-shift-200')"),false,'The sandbox entry does not inherit the native background selection class');
+  const before=await pageCount();await browser.click('.rc-sandbox-nav-link');
+  await browser.waitFor("!!document.querySelector('#rc-sandbox-page iframe')");
+  assert.equal(await browser.evaluate('location.pathname'),'/avatar-sandbox');assert.equal(await pageCount(),before,'Opening the sandbox does not create a tab');
+  assert.equal(await browser.evaluate('nativePopstates'),0,'Opening does not send the Roblox router to a nonexistent server route');
+  assert.equal(await browser.evaluate("document.querySelector('#header').textContent"),'Roblox navigation');
+  assert.equal(await browser.evaluate("document.querySelector('#sidebar-label').textContent"),'Sidebar');
+  assert.equal(await browser.evaluate("document.querySelector('.rc-sandbox-nav-link').getAttribute('aria-current')"),'page');
+  const onlySandboxSelected="(()=>{const a=document.querySelector('#nav-avatar'),row=a.closest('li');return !a.matches('.active,.selected,.current,.bg-shift-200,[aria-current=page],[aria-selected=true],[data-state=active]')&&!row.matches('.active,.selected,.current,.bg-shift-200,[aria-current=page],[aria-selected=true],[data-state=active]')&&document.querySelector('.rc-sandbox-nav-link').getAttribute('aria-current')==='page'})()";
+  assert.equal(await browser.evaluate(onlySandboxSelected),true,'Only the sandbox is selected after opening from Avatar');
+  assert.notEqual(await browser.evaluate("getComputedStyle(document.querySelector('#nav-avatar')).backgroundColor"),'rgb(255, 68, 238)');
+  assert.equal(await browser.evaluate("getComputedStyle(document.querySelector('.rc-sandbox-nav-link')).backgroundColor"),'rgb(255, 68, 238)');
+  await browser.evaluate("document.querySelector('#nav-avatar').classList.add('active','bg-shift-200');document.querySelector('#nav-avatar').setAttribute('aria-current','page');document.querySelector('#nav-avatar').closest('li').setAttribute('data-state','active')");
+  await browser.waitFor(onlySandboxSelected);
+  assert.equal(await browser.evaluate("(()=>{const url=new URL(document.querySelector('#rc-sandbox-page iframe').src);return url.pathname==='/src/sandbox/sandbox.html'&&url.searchParams.get('embedded')==='1'&&!!url.searchParams.get('session')})()"),true);
+  await browser.click('#rc-sandbox-page > button');await browser.waitFor("location.pathname==='/my/avatar'&&!!document.querySelector('#native')");
+  assert.equal(await browser.evaluate("document.querySelector('#native')===originalNative"),true,'Native nodes are restored instead of cloned');await browser.click('#native');assert.equal(await browser.evaluate('nativeClicks'),1);
+  assert.equal(await browser.evaluate("document.querySelector('.rc-sandbox-nav-link').hasAttribute('aria-current')"),false);
+  assert.equal(await browser.evaluate("document.querySelector('#nav-avatar').matches('.active.bg-shift-200[aria-current=page][aria-selected=true]')&&document.querySelector('#nav-avatar').closest('li').matches('.selected[data-state=active]')"),true,'Returning restores the native Avatar selection');
+  await browser.evaluate("document.querySelector('#sidebar-menu').innerHTML='<li><a id=\"nav-avatar\" class=\"menu-option\" href=\"/zh-cn/my/avatar\"><span>Avatar</span></a></li><li><a href=\"/users/inventory\">Inventory</a></li>'");
+  await browser.waitFor("document.querySelectorAll('[data-rc-sandbox-nav]').length===1");
+  assert.equal(await browser.evaluate("document.querySelector('#nav-avatar').closest('li').nextElementSibling.matches('[data-rc-sandbox-nav]')"),true,'Native menu rerenders and localized Avatar URLs retain one sandbox entry');
+  await browser.evaluate('history.forward()');await browser.waitFor("location.pathname==='/avatar-sandbox'&&!!document.querySelector('#rc-sandbox-page iframe')");
+  await browser.send('Page.reload');await browser.waitFor("!!document.querySelector('#rc-sandbox-page iframe')");
+  assert.equal(await browser.evaluate(onlySandboxSelected),true,'Refreshing keeps the two menu selections mutually exclusive');
+  await browser.evaluate("document.querySelector('#sidebar-menu').innerHTML='<li class=\"bg-shift-200\"><a id=\"nav-avatar\" class=\"menu-option selected\" aria-current=\"page\" href=\"/zh-tw/my/avatar\">Avatar</a></li><li><a href=\"/users/inventory\">Inventory</a></li>'");
+  await browser.waitFor("document.querySelectorAll('[data-rc-sandbox-nav]').length===1&&"+onlySandboxSelected);
+  assert.equal(await browser.evaluate("document.querySelectorAll('#rc-sandbox-page').length"),1,'Refresh mounts exactly one local sandbox');
+  await browser.send('Page.navigate',{url:base+'/avatar-sandbox?missing=1'});await browser.waitFor("!!document.querySelector('#rc-sandbox-main #rc-sandbox-page iframe')");
+  // Avatar editor shells can wrap site navigation inside the same native
+  // content mount. Opening from that shell must not detach or cover it.
+  await browser.send('Page.navigate',{url:base+'/my/avatar?nested=1'});await waitForDocument(browser,'#native');
+  await browser.evaluate("window.originalHeader=document.querySelector('#header');window.originalSidebar=document.querySelector('#navigation');window.originalView=document.querySelector('#native-view');window.scrollTo(0,700);RobloxCustomizerSandboxPage.open()");
+  await browser.waitFor("!!document.querySelector('#rc-sandbox-page iframe')");
+  assert.equal(await browser.evaluate("document.querySelector('#header')===originalHeader&&document.querySelector('#navigation')===originalSidebar"),true,'Opening from the avatar shell keeps the original Roblox navigation in the document');
+  assert.equal(await browser.evaluate("originalView.isConnected&&!originalView.checkVisibility()"),true,'Native editor bindings stay connected while its content is hidden');
+  await browser.waitFor("(()=>{const p=document.querySelector('#rc-sandbox-page').getBoundingClientRect(),h=document.querySelector('#header').getBoundingClientRect(),s=document.querySelector('#navigation').getBoundingClientRect();return p.top>=h.bottom+10&&p.left>=s.right+10&&p.right<=innerWidth&&p.bottom<=innerHeight})()");
+  assert.equal(await browser.evaluate("(()=>{const h=document.querySelector('#header').getBoundingClientRect(),s=document.querySelector('#navigation').getBoundingClientRect();return document.elementFromPoint(h.left+100,h.top+20)?.closest('#header')===originalHeader&&document.elementFromPoint(s.left+50,s.top+100)?.closest('#navigation')===originalSidebar})()"),true,'The header and left menu remain visible and clickable without refreshing');
+  await browser.evaluate("document.querySelector('#navigation').style.width='260px'");
+  await browser.waitFor("document.querySelector('#rc-sandbox-page').getBoundingClientRect().left>=270");
+  await browser.evaluate("document.querySelector('#navigation').style.transform='translateX(-100%)'");
+  await browser.waitFor("document.querySelector('#rc-sandbox-page').getBoundingClientRect().left<=20");
+  await browser.evaluate("document.querySelector('#navigation').style.transform=''");
+  await browser.waitFor("document.querySelector('#rc-sandbox-page').getBoundingClientRect().left>=270");
+  await browser.evaluate("document.querySelector('#header').style.height='80px'");
+  await browser.waitFor("document.querySelector('#rc-sandbox-page').getBoundingClientRect().top>=90");
+  await browser.click('#rc-sandbox-page > button');await browser.waitFor("location.pathname==='/my/avatar'&&!!document.querySelector('#native-view')");
+  assert.equal(await browser.evaluate("document.querySelector('#native-view')===originalView&&document.querySelector('#header')===originalHeader&&document.querySelector('#navigation')===originalSidebar"),true,'Back restores native content without recreating global navigation');
+  await browser.evaluate("RobloxCustomizerSandboxPage.open();history.pushState({},'','/home');dispatchEvent(new PopStateEvent('popstate'))");
+  await browser.waitFor("!document.querySelector('#rc-sandbox-page')");
+  assert.equal(await browser.evaluate("document.querySelector('#nav-avatar').classList.contains('active')||document.querySelector('.rc-sandbox-nav-link').hasAttribute('aria-current')"),false,'Leaving for another page does not restore a stale Avatar selection');
+  await browser.evaluate("RobloxCustomizerSandboxPage.open();chrome.storage.local.set({customBackground:{showAvatarSandbox:false}})");
+  await browser.waitFor("!!document.querySelector('.rc-sandbox-disabled')&&!document.querySelector('#rc-sandbox-page iframe,.rc-sandbox-nav-link')");
+  assert.equal(await browser.evaluate('RobloxCustomizerSandboxPage.open().opened'),false,'Disabled sandbox cannot be reopened through another entry point');
+  assert.equal(await browser.evaluate("!!document.querySelector('#header')&&!!document.querySelector('#navigation')"),true,'Disabling keeps Roblox navigation');
+  await browser.send('Page.reload');await browser.waitFor("!!document.querySelector('.rc-sandbox-disabled')");
+  assert.equal(await browser.evaluate("!!document.querySelector('#rc-sandbox-page iframe,.rc-sandbox-nav-link')"),false,'Direct or refreshed sandbox routes respect the saved switch');
+  await browser.evaluate("chrome.storage.local.set({customBackground:{showAvatarSandbox:true}})");
+  await browser.waitFor("!!document.querySelector('#rc-sandbox-page iframe')&&!!document.querySelector('.rc-sandbox-nav-link')");
+  assert.equal(await pageCount(),before);assert.deepEqual(browser.errors,[]);
+ });

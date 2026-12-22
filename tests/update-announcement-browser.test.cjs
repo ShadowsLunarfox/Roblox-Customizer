@@ -20,7 +20,8 @@ const visible = `!!document.querySelector('${announcement}:modal')`;
 async function launch(t) {
   let markdown = original;
   const translations = new Map(), held = new Map(), requests = [];
-  const files = new Set([...scripts, ...styles, 'icons/icon-48.png', 'icons/icon-128.png']);
+  const files = new Set([...scripts, ...styles, 'icons/icon-48.png', 'icons/icon-128.png',
+    'docs/updates/images/1.3/avatar-sandbox.png', 'docs/updates/images/1.3/badge-comparison.png', 'docs/updates/images/1.3/private-server-links.png']);
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost'), file = url.pathname.slice(1);
     response.setHeader('Cache-Control', 'no-store');
@@ -70,6 +71,34 @@ async function launch(t) {
     release(locale) { const send = held.get(fileFor(locale)); held.delete(fileFor(locale)); send?.(); }
   };
 }
+
+test('Version 1.3 packages all three screenshots, loads them in every language and fits desktop and narrow announcements',
+  { skip: !process.env.CHROME_BIN, timeout: 45000 }, async t => {
+    const { browser, navigate, setContent, setTranslation } = await launch(t);
+    setContent(fs.readFileSync(path.join(workspace,fileFor('en')),'utf8'));
+    for(const locale of LOCALES)if(locale!=='en')setTranslation(locale,fs.readFileSync(path.join(workspace,fileFor(locale)),'utf8'));
+    await navigate('');await browser.waitFor(visible);
+    await browser.evaluate("chrome.storage.local.set({'rcUpdateAnnouncementSeen:1.2.4':true})");
+    await browser.send('Page.reload');await browser.waitFor(visible);
+    assert.equal(await browser.evaluate("document.querySelector('.rc-update-version').textContent"),'1.3','An older read announcement does not suppress the new release');
+    const names=['avatar-sandbox.png','badge-comparison.png','private-server-links.png'];
+    for(const locale of LOCALES){
+      await browser.evaluate(`RobloxCustomizerI18n.setLanguage('${locale}')`);
+      await browser.waitFor(`document.querySelector('.rc-update-content')?.lang==='${locale}'`);
+      assert.deepEqual(await browser.evaluate("[...document.querySelectorAll('.rc-update-content img')].map(img=>new URL(img.src).pathname.split('/').at(-1))"),names);
+      for(const width of [1280,390,320]){
+        await browser.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+        for(let index=0;index<3;index++){
+          await browser.evaluate(`document.querySelectorAll('.rc-update-content img')[${index}].scrollIntoView({block:'center'})`);
+          await browser.waitFor(`document.querySelectorAll('.rc-update-content img')[${index}].naturalWidth>0`);
+        }
+        assert.equal(await browser.evaluate("(()=>{const dialog=document.querySelector('#rc-update-announcement-dialog'),body=dialog.querySelector('.rc-update-content'),rect=dialog.getBoundingClientRect();return body.scrollWidth<=body.clientWidth+1&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight&&[...body.querySelectorAll('img')].every(img=>!img.hidden&&img.width<=body.clientWidth&&!!img.alt&&img.naturalHeight>0&&Math.abs(img.clientWidth/img.clientHeight-img.naturalWidth/img.naturalHeight)<.03)})()"),true,locale+'/'+width+': images load without cropping or horizontal overflow');
+      }
+    }
+    await browser.click('#rc-update-announcement-done');await browser.waitFor(`!document.querySelector('${announcement}')`);
+    assert.equal(await browser.evaluate("readSaved()['rcUpdateAnnouncementSeen:1.3']"),true);
+    assert.deepEqual(browser.errors,[]);
+  });
 
 test('Announcements load each selected language independently, update live, and share read state across languages',
   { skip: !process.env.CHROME_BIN, timeout: 45000 }, async t => {

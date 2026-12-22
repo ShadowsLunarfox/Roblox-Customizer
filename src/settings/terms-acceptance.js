@@ -79,10 +79,10 @@
     dialog.innerHTML = `
       <div class="rc-terms-brand">
         <img src="${chrome.runtime.getURL('icons/icon-128.png')}" width="40" height="40" alt="" aria-hidden="true">
-        <span translate="no">Roblox Customizer</span>
+        <span translate="no">ROLUCustomizer</span>
       </div>
-      <h2 id="rc-terms-title">Welcome to Roblox Customizer</h2>
-      <p id="rc-terms-message">Please read and accept the Terms of Service for Roblox Customizer.</p>
+      <h2 id="rc-terms-title">Welcome to ROLUCustomizer</h2>
+      <p id="rc-terms-message">Please read and accept the Terms of Service for ROLUCustomizer.</p>
       <p id="rc-terms-privacy">The Privacy Policy explains how the extension handles your data.</p>
       <div class="rc-terms-links">
         <a data-rc-legal-document="terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>

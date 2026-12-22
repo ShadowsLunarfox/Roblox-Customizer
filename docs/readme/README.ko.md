@@ -1,10 +1,10 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="../../icons/icon-source.png" alt="Roblox Customizer 로고" width="96" height="96">
+  <img src="../../icons/icon-source.png" alt="ROLUCustomizer 로고" width="96" height="96">
 </p>
 
-<h1 align="center">✨ Roblox Customizer</h1>
+<h1 align="center">✨ ROLUCustomizer</h1>
 
 <p align="center">
   <img src="../../icons/readme-banner.ko.svg" alt="사용자 지정 배경, 반투명 패널과 홈·친구·아바타·게임·서버 도구로 나만의 Roblox를 꾸며 보세요." width="100%">
@@ -42,7 +42,7 @@
 <summary><strong>🖼️ 미리 보기</strong></summary>
 
 <p align="center">
-  <img src="../../icons/marquee-promo-1400x560.jpg" alt="Roblox Customizer 소개 이미지" width="100%">
+  <img src="../../icons/marquee-promo-1400x560.jpg" alt="ROLUCustomizer 소개 이미지" width="100%">
 </p>
 
 </details>
@@ -71,13 +71,13 @@
 
 처음 방문하면 서비스 약관 동의를 요청합니다. 동의 상태는 이 브라우저에 저장되며 **모두 초기화** 후에도 유지됩니다.
 
-Roblox에 처음 방문하면 언어 및 확장 프로그램 알림이 끝난 뒤 첫 사용 안내가 자동으로 표시됩니다. **Roblox 톱니바퀴 → Roblox Customizer**와 **브라우저 도구 모음의 Roblox Customizer 아이콘**을 통한 두 가지 진입 방법과 **설정 열기** 버튼을 제공합니다. 업데이트 안내는 첫 사용 안내 다음에 표시되며, 둘 다 설정을 먼저 열 필요가 없습니다. 닫은 상태는 각각 기억하며, 새 공지 ID를 지정하면 업데이트 안내만 다시 표시됩니다.
+Roblox에 처음 방문하면 언어 및 확장 프로그램 알림이 끝난 뒤 첫 사용 안내가 자동으로 표시됩니다. **Roblox 톱니바퀴 → ROLUCustomizer**와 **브라우저 도구 모음의 ROLUCustomizer 아이콘**을 통한 두 가지 진입 방법과 **설정 열기** 버튼을 제공합니다. 업데이트 안내는 첫 사용 안내 다음에 표시되며, 둘 다 설정을 먼저 열 필요가 없습니다. 닫은 상태는 각각 기억하며, 새 공지 ID를 지정하면 업데이트 안내만 다시 표시됩니다.
 
 <a id="quick-start"></a>
 
 ## 🚀 빠른 시작
 
-Roblox를 연 뒤 브라우저 도구 모음의 확장 프로그램 아이콘이나 Roblox 톱니바퀴 메뉴의 **Roblox Customizer**를 클릭하세요. 설정은 자동으로 저장됩니다.
+Roblox를 연 뒤 브라우저 도구 모음의 확장 프로그램 아이콘이나 Roblox 톱니바퀴 메뉴의 **ROLUCustomizer**를 클릭하세요. 설정은 자동으로 저장됩니다.
 
 | 설정 분류 | 관리할 수 있는 항목 |
 | --- | --- |
@@ -131,6 +131,7 @@ Roblox를 연 뒤 브라우저 도구 모음의 확장 프로그램 아이콘이
 
 ### 🧍 아바타와 애니메이션 미리 보기
 
+- 아바타 도구 또는 확장 프로그램 설정에서 **아바타 샌드박스 열기**를 선택하면 현재 Roblox 탭에서 [로컬 샌드박스](https://www.roblox.com/avatar-sandbox)를 엽니다. 카탈로그 검색과 아이템/번들 링크로 입어 보기, R6/R15 전환, 색상과 비율 조정, 실행 취소, 최대 20개 코디 저장을 지원합니다. 새로고침 후 초안을 복원합니다. 코디 백업에는 샌드박스의 JSON 가져오기/내보내기를 사용하세요. 코디는 전체 설정 백업에 포함되지 않습니다. 입어 보기는 구매하거나 실제 아바타를 변경하지 않습니다. 리소스 접근 가능 여부는 Roblox에 따라 달라집니다.
 - Roblox 기본 3D 아바타 미리 보기와 별도의 2D 미리 보기를 나란히 사용합니다. 분류와 아이템 목록은 화면 크기에 맞춰 배치됩니다.
 - **내 아바타**에서 **아바타 도구**를 펼쳐 신체 여섯 부위의 RGB 색상을 편집하거나 지원되는 착용 액세서리의 위치·회전·크기를 Roblox 허용 범위 안에서 조정할 수 있습니다.
 - 로컬에서 변경 내용을 미리 본 다음 **색상 적용** 또는 **액세서리 적용**을 선택하면 로그인한 아바타에 저장됩니다. Roblox 기본 미리 보기는 페이지를 새로고침하면 업데이트됩니다.

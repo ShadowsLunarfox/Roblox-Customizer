@@ -348,7 +348,7 @@
         if (!Array.isArray(next?.data?.PageItems)) break;
         data = next.data;
       } catch {
-        console.warn('[Roblox Customizer] Could not load the remaining friends; keeping the pages already loaded.');
+        console.warn('[ROLUCustomizer] Could not load the remaining friends; keeping the pages already loaded.');
         break;
       } finally { clearTimeout(timeout); }
     }

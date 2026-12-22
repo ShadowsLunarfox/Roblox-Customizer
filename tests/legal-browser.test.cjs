@@ -118,7 +118,7 @@ test('Settings and first-visit acceptance link to GitHub policies in all languag
     await browser.evaluate('openCustomizer();openCustomizer();openCustomizer()');
     assert.equal(await browser.evaluate("document.querySelectorAll('#rc-terms-dialog').length"), 1, 'Repeated opening requests share one prompt');
     assert.equal(await browser.evaluate("!!document.querySelector('#rc-settings-overlay')"), false, 'Settings wait for acceptance');
-    for (const [language, title] of [['en','Welcome to Roblox Customizer'], ['id','Selamat datang di Roblox Customizer'], ['ja','Roblox Customizerへようこそ'], ['th','ยินดีต้อนรับสู่ Roblox Customizer'], ['ko','Roblox Customizer에 오신 것을 환영합니다'], ['zh-CN','欢迎使用 Roblox Customizer'], ['zh-TW','歡迎使用 Roblox Customizer']]) {
+    for (const [language, title] of [['en','Welcome to ROLUCustomizer'], ['id','Selamat datang di ROLUCustomizer'], ['ja','ROLUCustomizerへようこそ'], ['th','ยินดีต้อนรับสู่ ROLUCustomizer'], ['ko','ROLUCustomizer에 오신 것을 환영합니다'], ['zh-CN','欢迎使用 ROLUCustomizer'], ['zh-TW','歡迎使用 ROLUCustomizer']]) {
       await browser.evaluate(`RobloxCustomizerI18n.setLanguage(${JSON.stringify(language)})`);
       await browser.waitFor(`document.querySelector('#rc-terms-title').textContent===${JSON.stringify(title)}`);
       for (const width of [1280, 320]) {

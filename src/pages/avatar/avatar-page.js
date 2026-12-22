@@ -6,6 +6,8 @@
     || ((...args) => chrome.runtime.sendMessage(...args));
 
   const AVATAR_PATH = /^\/my\/avatar(?:\/|$)/i;
+  const PAGE_CHROME_SELECTORS = '#header, #navigation, #left-navigation-container, .left-nav, .rbx-header, header, [role="banner"], footer, [role="contentinfo"], #chat-container, #rc-settings-overlay, [data-rc-tools-root]';
+  const EDITOR_SELECTORS = '#avatar-container, #avatar-editor, [data-testid="avatar-editor"], .avatar-editor, .avatar-editor-container, .avatar-container';
   const PREVIEW_SELECTORS = [
     '#avatar-preview', '#avatar-preview-container', '.avatar-preview-container',
     '.avatar-preview', '.avatar-body-container', '.avatar-renderer',
@@ -64,6 +66,8 @@
   let markedNative2DToggles = [];
   let markedCategories = null;
   let markedItems = null;
+  let markedItemGrids = [];
+  let markedItemCards = [];
   let markedMainRow = null;
   let markedMainControls = [];
   let markedSubcategories = [];
@@ -108,23 +112,27 @@
   const onAvatarPage = () => AVATAR_PATH.test(routePath());
 
   function pageRoot() {
-    return document.querySelector('#content')
+    const root = document.querySelector('#content')
       || document.querySelector('#container-main, main, [role="main"]');
+    return root?.closest(PAGE_CHROME_SELECTORS) ? null : root;
   }
 
   function findPreview(root) {
     const containsInventory = node => node.querySelector(`${CATEGORY_SELECTORS}, ${ITEM_SELECTORS}, ${CARD_SELECTORS}`);
     const candidates = [...root.querySelectorAll(PREVIEW_SELECTORS)]
-      .filter(node => !node.closest('#rc-avatar-2d')
+      .filter(node => !node.closest(`#rc-avatar-2d, ${PAGE_CHROME_SELECTORS}`)
         && node.getClientRects().length > 0
-        && node.querySelector('canvas, img, video, [role="img"]')
         && !containsInventory(node));
+    // The native preview mount exists before its renderer or image finishes
+    // loading. Reserve its final layout now, preferring an active renderer.
+    const rendered = candidates.filter(node => node.querySelector('canvas, img, video, [role="img"]'));
+    const previews = rendered.length ? rendered : candidates;
     // A larger native preview wrapper keeps its Roblox mode and redraw controls.
-    const preview = candidates.find(node => !candidates.some(other =>
+    const preview = previews.find(node => !previews.some(other =>
       other !== node && other.contains(node) && other !== root));
     if (preview) return preview;
     const canvas = [...root.querySelectorAll('canvas')].find(node =>
-      !node.closest(CARD_SELECTORS) && node.getClientRects().length > 0);
+      !node.closest(`${CARD_SELECTORS}, ${PAGE_CHROME_SELECTORS}`) && node.getClientRects().length > 0);
     if (canvas && !canvas.closest('#rc-avatar-2d')) {
       let element = canvas.parentElement;
       for (let depth = 0; depth < 2 && element?.parentElement !== root; depth++) {
@@ -135,7 +143,7 @@
       return element;
     }
     const image = [...root.querySelectorAll('img')].find(node => {
-      if (node.closest('#rc-avatar-2d, a[href*="/catalog/"]')) return false;
+      if (node.closest(`#rc-avatar-2d, a[href*="/catalog/"], ${PAGE_CHROME_SELECTORS}`)) return false;
       const rect = node.getBoundingClientRect();
       return rect.width >= 220 && rect.height >= 220;
     });
@@ -145,17 +153,23 @@
 
   function findCategories(root) {
     const candidates = [...root.querySelectorAll(CATEGORY_SELECTORS)]
-      .filter(node => node.getClientRects().length > 0 && !node.querySelector('canvas')
+      .filter(node => !node.closest(PAGE_CHROME_SELECTORS) && node.getClientRects().length > 0 && !node.querySelector('canvas')
         && node.querySelectorAll(CARD_SELECTORS).length < 2
         && node.querySelectorAll(CATEGORY_CONTROL_SELECTORS).length >= 2);
     const primary = candidates.find(node => [...node.querySelectorAll(CATEGORY_CONTROL_SELECTORS)]
       .filter(control => MAIN_CATEGORY_LABELS.has(categoryLabel(control))).length >= 4);
     if (primary) return primary;
+    const structured = candidates.find(node => structuralCategoryRow(node));
+    if (structured) return structured;
     if (candidates.length) return candidates[0];
+    const editor = [root, ...root.querySelectorAll(EDITOR_SELECTORS)].find(node =>
+      node.matches(EDITOR_SELECTORS) && !node.closest(PAGE_CHROME_SELECTORS));
     return [...root.querySelectorAll('nav, [role="tablist"]')].find(node => {
+      if (node.closest(PAGE_CHROME_SELECTORS)) return false;
       const labels = [...node.querySelectorAll(CATEGORY_CONTROL_SELECTORS)]
         .map(categoryLabel);
-      return labels.filter(label => MAIN_CATEGORY_LABELS.has(label)).length >= 3;
+      return labels.filter(label => MAIN_CATEGORY_LABELS.has(label)).length >= 3
+        || (node.matches('[role="tablist"]') || editor?.contains(node)) && !!structuralCategoryRow(node);
     }) || null;
   }
 
@@ -181,6 +195,38 @@
     return next;
   }
 
+  function structuralCategoryRow(categories) {
+    if (!categories) return null;
+    const inMenu = node => {
+      const menu = node.closest(CATEGORY_MENU_SELECTORS);
+      return menu && menu !== categories;
+    };
+    const excluded = node => inMenu(node) || node.closest(`[aria-hidden="true"], [role="presentation"], #rc-avatar-2d, #rc-avatar-enhancements, [data-rc-avatar-body-controls], ${PAGE_CHROME_SELECTORS}`)
+      || node.matches('script, style, template, svg') || node.closest(CARD_SELECTORS);
+    // A tab row has one action/caption per sibling branch. Its geometry and
+    // native handlers are stable when labels are translated or arrive before
+    // the optional label dictionary. Do not infer tabs from inventory text.
+    for (const row of [categories, ...categories.querySelectorAll('ul, ol, div, [role="tablist"]')]) {
+      if (excluded(row) || row !== categories && row.closest(CATEGORY_CONTROL_SELECTORS)
+        || row.querySelector(`canvas, input, select, textarea, ${CARD_SELECTORS}`)) continue;
+      const branches = [...row.children].filter(node => !excluded(node));
+      if (branches.length < 4 || branches.length > 16) continue;
+      const controls = branches.map(branch => {
+        const actions = [branch, ...branch.querySelectorAll(CATEGORY_CONTROL_SELECTORS)]
+          .filter(node => node.matches(CATEGORY_CONTROL_SELECTORS) && !excluded(node));
+        const leaves = actions.filter(node => !actions.some(other => node !== other && node.contains(other)));
+        if (leaves.length === 1 && !leaves[0].querySelector(CATEGORY_MENU_SELECTORS)) return leaves[0];
+        if (leaves.length > 1) return null;
+        const captions = [...branch.children].filter(node => !excluded(node) && node.textContent.trim());
+        const caption = captions.length === 1 ? captions[0] : branch;
+        const text = caption.textContent.trim();
+        return text && text.length <= 100 && !caption.querySelector(CATEGORY_MENU_SELECTORS) ? caption : null;
+      });
+      if (controls.every(Boolean)) return { row, controls };
+    }
+    return null;
+  }
+
   function categoryPopup(control) {
     // Recent menus repeat top-level category names as shortcuts. Their menu
     // scope, rather than their label, distinguishes them from the main tabs.
@@ -197,7 +243,7 @@
   function markCategoryNavigation(root) {
     const scope = categoryColumn || itemColumn || root;
     const controlsRoot = scope.contains(markedCategories) ? scope : root;
-    const isCategoryCandidate = node => !node.closest('#rc-avatar-2d, [data-rc-avatar-body-controls]')
+    const isCategoryCandidate = node => !node.closest(`#rc-avatar-2d, [data-rc-avatar-body-controls], ${PAGE_CHROME_SELECTORS}`)
       && !node.closest(CARD_SELECTORS);
     // Native menus can put the same action on both a row and its link. Style
     // only the innermost action, leaving all native handlers in place.
@@ -209,17 +255,18 @@
       && isCategoryCandidate(node)
       && (MAIN_CATEGORY_LABELS.has(categoryLabel(node)) || SUBCATEGORY_LABELS.has(categoryLabel(node)))
       && !interactive.some(control => control.contains(node)));
-    const allControls = [...interactive, ...textControls]
+    const structure = structuralCategoryRow(markedCategories);
+    const allControls = [...new Set([...interactive, ...textControls, ...(structure?.controls || [])])]
       .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
-    const mainControls = markedCategories
+    const mainControls = structure?.controls || (markedCategories
       ? allControls.filter(node => markedCategories.contains(node)
         && MAIN_CATEGORY_LABELS.has(categoryLabel(node))
-        && !categoryPopup(node)) : [];
+        && !categoryPopup(node)) : []);
     markedMainControls = updateMarkedList(markedMainControls, mainControls,
       'data-rc-avatar-main-control');
 
-    let mainRow = null;
-    if (mainControls.length >= 4) {
+    let mainRow = structure?.row || null;
+    if (!mainRow && mainControls.length >= 4) {
       for (let parent = mainControls[0].parentElement; parent; parent = parent.parentElement) {
         if (mainControls.every(node => parent.contains(node))) {
           mainRow = parent;
@@ -342,13 +389,13 @@
   function findItems(root, preview) {
     // Recognize the native mount before the inventory request fills it with cards.
     const mounts = [...root.querySelectorAll(ITEM_SELECTORS)].filter(node =>
-      !node.contains(preview) && !node.contains(markedCategories) && !preview.contains(node)
+      !node.closest(PAGE_CHROME_SELECTORS) && !node.contains(preview) && !node.contains(markedCategories) && !preview?.contains(node)
       && !node.closest('[data-rc-avatar-preview-controls]'));
     const known = mounts.find(node => node.getClientRects().length > 0) || mounts[0];
     if (known) return known;
     const sample = [];
     for (const node of root.querySelectorAll(CARD_SELECTORS)) {
-      if (preview.contains(node) || node.closest('#rc-avatar-2d, [data-rc-avatar-preview-controls]')
+      if (preview?.contains(node) || node.closest(`#rc-avatar-2d, [data-rc-avatar-preview-controls], ${PAGE_CHROME_SELECTORS}`)
         || node.parentElement?.closest(CARD_SELECTORS) || !node.getClientRects().length) continue;
       sample.push(node);
       if (sample.length === 8) break;
@@ -361,6 +408,21 @@
       candidate = candidate.parentElement;
     }
     return null;
+  }
+
+  function arrangeItemCards(items) {
+    const grids = new Set(), cards = [];
+    for (const node of items?.querySelectorAll(CARD_SELECTORS) || []) {
+      // A native tile also contains .item-card-container; only lay out the
+      // outer tile, so its thumbnail and caption stay together.
+      if (node.parentElement?.closest(CARD_SELECTORS)) continue;
+      let card = node;
+      if (card.parentElement !== items && card.parentElement?.matches('li, .list-item, .grid-item-container, .item-list-item-card')) card = card.parentElement;
+      if (!card.parentElement || !items.contains(card.parentElement)) continue;
+      grids.add(card.parentElement); cards.push(card);
+    }
+    markedItemGrids = updateMarkedList(markedItemGrids, [...grids], 'data-rc-avatar-item-grid');
+    markedItemCards = updateMarkedList(markedItemCards, cards, 'data-rc-avatar-item-card');
   }
 
   function childUnder(parent, node) {
@@ -453,7 +515,7 @@
     for (const node of panels.reverse()) {
       if (node.parentElement !== target || node.nextElementSibling !== insertionPoint) {
         if (!movedBodyControls.has(node)) {
-          const placeholder = document.createComment('Roblox Customizer: original avatar body controls');
+          const placeholder = document.createComment('ROLUCustomizer: original avatar body controls');
           node.before(placeholder);
           movedBodyControls.set(node, placeholder);
         }
@@ -498,6 +560,17 @@
           layout = parent;
           break;
         }
+      }
+    }
+    if (!inventoryTarget) {
+      let editor = null;
+      for (let node = markedPreview?.parentElement; node && root.contains(node); node = node.parentElement) {
+        if (node.matches(EDITOR_SELECTORS) && !node.closest(PAGE_CHROME_SELECTORS)) editor = node;
+      }
+      const previewColumn = editor && childUnder(editor, markedPreview);
+      if (editor && editor !== markedPreview && root.contains(editor)
+        && !editor.closest(PAGE_CHROME_SELECTORS) && previewColumn) {
+        layout = editor; view = previewColumn;
       }
     }
     const previousStudio = studio;
@@ -634,7 +707,7 @@
     const gutter = innerWidth < 760 ? 12 : 24;
     const width = Math.min(1680, Math.max(0, innerWidth - workspaceLeft - gutter * 2));
     const targetLeft = workspaceLeft + gutter;
-    const layout = width >= 760 ? 'split' : width >= 520 ? 'compact' : 'single';
+    const layout = width >= 1040 ? 'wide' : width >= 760 ? 'split' : width >= 520 ? 'compact' : 'single';
     if (markedPage.dataset.rcAvatarLayout !== layout) markedPage.dataset.rcAvatarLayout = layout;
     setSize(markedPage, '--rc-avatar-workspace-width', `${Math.floor(width)}px`);
     const previousShift = parseFloat(markedPage.style.getPropertyValue('--rc-avatar-workspace-shift')) || 0;
@@ -784,6 +857,9 @@
     markedNative2DToggles = [];
     markedCategories?.removeAttribute('data-rc-avatar-categories');
     markedItems?.removeAttribute('data-rc-avatar-items');
+    for (const node of markedItemGrids) node.removeAttribute('data-rc-avatar-item-grid');
+    for (const node of markedItemCards) node.removeAttribute('data-rc-avatar-item-card');
+    markedItemGrids = markedItemCards = [];
     markedMainRow?.removeAttribute('data-rc-avatar-main-row');
     for (const node of markedMainControls) node.removeAttribute('data-rc-avatar-main-control');
     for (const node of markedSubcategories) node.removeAttribute('data-rc-avatar-subcategories');
@@ -827,7 +903,11 @@
     const root = pageRoot();
     if (!root) return;
     const preview = findPreview(root);
-    if (!preview?.parentElement) return;
+    markedCategories = mark(markedCategories, findCategories(root), 'data-rc-avatar-categories');
+    const items = findItems(root, preview);
+    markedItems = mark(markedItems, items, 'data-rc-avatar-items');
+    arrangeItemCards(items);
+    if (!preview && !markedCategories && !items) return;
     if (markedPage && markedPage !== root) {
       markedPage.removeAttribute('data-rc-avatar-page');
       markedPage.removeAttribute('data-rc-avatar-layout');
@@ -845,14 +925,18 @@
     if (shell && !shell.hasAttribute('data-rc-avatar-shell')) shell.setAttribute('data-rc-avatar-shell', '');
     if (!root.hasAttribute('data-rc-avatar-page')) root.setAttribute('data-rc-avatar-page', '');
     updatePageWidth();
+    // Inventory and category requests are independent from the native model.
+    // Enhance whichever region has mounted, even while the preview is absent.
+    if (!preview?.parentElement) {
+      arrangeStudio(root, items);
+      markCategoryNavigation(root);
+      return;
+    }
     const host = preview.parentElement;
     if (compareHost && compareHost !== host) compareHost.removeAttribute('data-rc-avatar-compare');
     compareHost = host;
     if (!host.hasAttribute('data-rc-avatar-compare')) host.setAttribute('data-rc-avatar-compare', '');
     markedPreview = mark(markedPreview, preview, 'data-rc-avatar-3d');
-    markedCategories = mark(markedCategories, findCategories(root), 'data-rc-avatar-categories');
-    const items = findItems(root, preview);
-    markedItems = mark(markedItems, items, 'data-rc-avatar-items');
     arrangeStudio(root, items);
     if (viewColumn) {
       if (!previewHeading) {
@@ -891,23 +975,30 @@
         }
         return;
       }
-      layoutPending = false;
-      observer.disconnect();
-      previewObserver.disconnect();
-      try { sync(); }
-      finally {
-        observer.observe(document, OBSERVER_OPTIONS);
-        if (onAvatarPage() && markedPreview?.isConnected) {
-          previewObserver.observe(viewColumn || compareHost || markedPreview, { subtree: true, attributes: true,
-            attributeOldValue: true, attributeFilter: ['class', 'style'] });
-        }
-      }
+      syncLayout();
     });
+  }
+
+  function syncLayout() {
+    layoutPending = false;
+    observer.disconnect();
+    previewObserver.disconnect();
+    try { sync(); }
+    finally {
+      observer.observe(document, OBSERVER_OPTIONS);
+      if (onAvatarPage() && markedPreview?.isConnected) {
+        previewObserver.observe(viewColumn || compareHost || markedPreview, { subtree: true, attributes: true,
+          attributeOldValue: true, attributeFilter: ['class', 'style'] });
+      }
+    }
   }
 
   function queueSync() {
     layoutPending = true;
-    queueFrame();
+    // Initial native regions are styled in the mutation checkpoint before
+    // their first paint. Later renderer updates remain coalesced per frame.
+    if (onAvatarPage() && !studio?.isConnected) syncLayout();
+    else queueFrame();
   }
 
   document.addEventListener('click', event => {
@@ -934,6 +1025,8 @@
   addEventListener('resize', queueSync);
   addEventListener('load', queueSync, { once: true });
   document.addEventListener('DOMContentLoaded', queueSync, { once: true });
+  globalThis.RobloxCustomizerI18n?.onChange(queueSync);
+  globalThis.RobloxCustomizerI18n?.onRobloxLanguageChange(queueSync);
   const OBSERVER_OPTIONS = { childList: true, characterData: true, subtree: true,
     attributes: true, attributeFilter: ['aria-label', 'title'] };
   const backgroundDeclarations = value => (value || '').match(/(?:^|;)\s*background[^;]*/gi)?.join(';') || '';

@@ -105,6 +105,13 @@
   }
 
   globalThis.RobloxCustomizerFonts = Object.freeze({ normalize, prepareFile,
+    async activeFontData() {
+      if (!preferences.customFontEnabled || !activeFace || loading || error) return null;
+      const key=preferences.fontFileKey,file=await readFile(key);
+      if (!file || !file.size || file.size>MAX_BYTES || key!==preferences.fontFileKey || !preferences.customFontEnabled) return null;
+      const bytes=await file.arrayBuffer();
+      return key===preferences.fontFileKey && preferences.customFontEnabled ? {key,bytes} : null;
+    },
     apply(value) { preferenceVersion++; return apply(value); }, state, MAX_BYTES,
     cacheFile(key, face) { cachedFace = { key, face }; },
     onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); }

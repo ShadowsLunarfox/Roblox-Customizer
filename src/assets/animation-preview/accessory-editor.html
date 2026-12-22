@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="accessory-editor.css">
+<link rel="stylesheet" href="preview-scenes.css">
+</head>
+<body><main id="viewport" aria-label="3D accessory editor"></main>
+<svg id="gizmo" aria-label="Transform handles"><g id="selection" hidden><path id="outline"/>
+<path data-axis="X"/><path data-axis="Y"/><path data-axis="Z"/>
+<text data-label="X">X</text><text data-label="Y">Y</text><text data-label="Z">Z</text>
+<circle id="move-center" r="8"/></g></svg>
+<script src="../asset-core.js"></script><script src="../avatar-editor-core.js"></script><script src="preview-scene.js"></script>
+<script src="vendor/draco_decoder.js"></script><script type="module" src="accessory-editor.mjs"></script>
+</body></html>

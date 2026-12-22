@@ -1,0 +1,7 @@
+.rc-inventory-obtained-date{display:block;box-sizing:border-box;margin:5px 0 0;color:var(--rc-text-secondary,#c6cedd);font:inherit;font-size:11px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#rc-item-sale-timer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;box-sizing:border-box;min-width:0;width:100%;margin:10px 0 14px;padding:12px 14px;border:1px solid var(--rc-control-border,#727c90);border-radius:10px;color:var(--rc-text,#f4f6fb);background:var(--rc-inset-bg,rgba(100,110,140,.2));font:inherit;line-height:1.5;overflow-wrap:anywhere}
+#rc-item-sale-timer[hidden],#rc-item-sale-timer [hidden]{display:none!important}
+#rc-item-sale-timer .rc-sale-countdown{font-weight:700;font-variant-numeric:tabular-nums}
+#rc-item-sale-timer time{font-size:12px;color:var(--rc-text-secondary,#c6cedd)}
+#rc-item-sale-timer button{border:1px solid var(--rc-control-border,#727c90);border-radius:8px;padding:5px 10px;background:var(--rc-control-bg,#394b84);color:var(--rc-text,#f4f6fb);font:inherit;cursor:pointer}
+#rc-item-sale-timer button:focus-visible{outline:2px solid var(--rc-focus,#aacaff);outline-offset:2px}

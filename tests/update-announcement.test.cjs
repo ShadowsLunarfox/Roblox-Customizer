@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const { parse, metadata, fileFor, LOCALES } = require('../src/settings/update-announcement-core.js');
+const { parse, metadata, fileFor, imagePath, LOCALES } = require('../src/settings/update-announcement-core.js');
 const source = fs.readFileSync(path.join(__dirname, 'fixtures/update-announcement.md'), 'utf8');
 
 test('Each supported language has an independently packaged announcement with matching release metadata and sections', () => {
@@ -10,6 +10,8 @@ test('Each supported language has an independently packaged announcement with ma
   const resources = manifest.web_accessible_resources.flatMap(entry => entry.resources);
   const englishSource = fs.readFileSync(path.join(__dirname, '..', fileFor('en')), 'utf8');
   const english = metadata(englishSource), reference = parse(englishSource);
+  assert.equal(manifest.version, '1.3');
+  assert.equal(english.id, manifest.version);
   for (const locale of LOCALES) {
     const file = fileFor(locale);
     assert.ok(resources.includes(file), file+' is readable by content scripts');
@@ -23,9 +25,28 @@ test('Each supported language has an independently packaged announcement with ma
         reference.blocks.filter(block => block.type === 'heading').length, file+' translates every section');
       assert.deepEqual(content.blocks.filter(block => block.type === 'list').map(block => block.items.length),
         reference.blocks.filter(block => block.type === 'list').map(block => block.items.length), file+' translates every item');
+      const images = content.blocks.filter(block => block.type === 'image');
+      assert.equal(images.length, 3, file+' includes all three screenshots');
+      assert.deepEqual(images.map(image => image.src), reference.blocks.filter(block => block.type === 'image').map(image => image.src));
+      for (const image of images) {
+        assert.ok(image.alt);
+        assert.ok(resources.includes(image.src));
+        assert.ok(fs.statSync(path.join(__dirname, '..', image.src)).isFile());
+      }
     }
   }
   for (const locale of ['fr', '../other', null, undefined]) assert.equal(fileFor(locale), 'docs/updates/UPDATE.md');
+});
+
+test('Announcement images are local packaged resources; unsafe paths and raw HTML remain text', () => {
+  const header='---\nid: 1.3\nenabled: true\n---\n# Update\n\n';
+  const content=parse(header+'Before\n\n![Sandbox](images/1.3/avatar-sandbox.png)\n\nAfter');
+  assert.deepEqual(content.blocks,[{type:'paragraph',text:'Before'},{type:'image',src:'docs/updates/images/1.3/avatar-sandbox.png',alt:'Sandbox'},{type:'paragraph',text:'After'}]);
+  for (const value of ['https://external.test/photo.png','//external.test/photo.png','../photo.png','images/../../manifest.json','images/%2e%2e/photo.png','images/1.3/photo.svg','images/1.3/photo.png?tracking=1','images\\photo.png']) {
+    assert.equal(imagePath(value),null);
+    assert.equal(parse(header+`![Image](${value})`).blocks.some(block=>block.type==='image'),false);
+  }
+  assert.equal(parse(header+'<img src=x onerror=alert(1)>').blocks[0].text,'<img src=x onerror=alert(1)>');
 });
 
 test('Announcement Markdown preserves section order and numbered update lists', () => {

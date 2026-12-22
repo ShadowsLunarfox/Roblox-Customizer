@@ -83,13 +83,13 @@ test('Extension UI switches between all supported languages without losing contr
     await change('#rc-currency-search', 'CNY', 'input');
     await change('#rc-glass-blur', '32', 'input');
     const labels = {
-      'zh-CN': ['Roblox 自定义工具', '扩展语言', '关闭', '隐藏上方推荐', '货币名称或代码', '置顶游戏', '隐藏', '外观', '语言与数据'],
-      'zh-TW': ['Roblox 自訂工具', '擴充功能語言', '關閉', '隱藏上方推薦', '貨幣名稱或代碼', '釘選遊戲', '隱藏', '外觀', '語言與資料'],
-      en: ['Roblox Customizer', 'Extension language', 'Close', 'Hide upper recommendations', 'Currency name or code', 'Pinned Games', 'Hide', 'Appearance', 'Language & data'],
-      id: ['Roblox Customizer', 'Bahasa ekstensi', 'Tutup', 'Sembunyikan rekomendasi di atas', 'Nama atau kode mata uang', 'Game yang Disematkan', 'Sembunyikan', 'Tampilan', 'Bahasa & data'],
-      ja: ['Roblox Customizer', '拡張機能の言語', '閉じる', '上部のおすすめを非表示', '通貨名または通貨コード', 'ピン留めしたゲーム', '非表示', '外観', '言語とデータ'],
-      th: ['Roblox Customizer', 'ภาษาของส่วนขยาย', 'ปิด', 'ซ่อนรายการแนะนำด้านบน', 'ชื่อหรือรหัสสกุลเงิน', 'เกมที่ปักหมุด', 'ซ่อน', 'รูปลักษณ์', 'ภาษาและข้อมูล'],
-      ko: ['Roblox Customizer', '확장 프로그램 언어', '닫기', '상단 추천 숨기기', '통화 이름 또는 코드', '고정 게임', '숨기기', '모양', '언어 및 데이터']
+      'zh-CN': ['ROLUCustomizer', '扩展语言', '关闭', '隐藏上方推荐', '货币名称或代码', '置顶游戏', '隐藏', '外观', '语言与数据'],
+      'zh-TW': ['ROLUCustomizer', '擴充功能語言', '關閉', '隱藏上方推薦', '貨幣名稱或代碼', '釘選遊戲', '隱藏', '外觀', '語言與資料'],
+      en: ['ROLUCustomizer', 'Extension language', 'Close', 'Hide upper recommendations', 'Currency name or code', 'Pinned Games', 'Hide', 'Appearance', 'Language & data'],
+      id: ['ROLUCustomizer', 'Bahasa ekstensi', 'Tutup', 'Sembunyikan rekomendasi di atas', 'Nama atau kode mata uang', 'Game yang Disematkan', 'Sembunyikan', 'Tampilan', 'Bahasa & data'],
+      ja: ['ROLUCustomizer', '拡張機能の言語', '閉じる', '上部のおすすめを非表示', '通貨名または通貨コード', 'ピン留めしたゲーム', '非表示', '外観', '言語とデータ'],
+      th: ['ROLUCustomizer', 'ภาษาของส่วนขยาย', 'ปิด', 'ซ่อนรายการแนะนำด้านบน', 'ชื่อหรือรหัสสกุลเงิน', 'เกมที่ปักหมุด', 'ซ่อน', 'รูปลักษณ์', 'ภาษาและข้อมูล'],
+      ko: ['ROLUCustomizer', '확장 프로그램 언어', '닫기', '상단 추천 숨기기', '통화 이름 또는 코드', '고정 게임', '숨기기', '모양', '언어 및 데이터']
     };
     for (const language of ['zh-CN', 'id', 'ja', 'th', 'ko', 'zh-TW', 'en', 'zh-TW']) {
       await locale(language);
@@ -153,9 +153,9 @@ test('Extension UI switches between all supported languages without losing contr
     assert.equal(await browser.evaluate("document.querySelector('#rc-greeting-morning').value"), 'Hide');
     assert.equal(await browser.evaluate("document.querySelector('#rc-currency-select').value"), 'CNY');
     await browser.evaluate("document.querySelector('meta[name=locale-data]').setAttribute('data-language-code','zh_cn')");
-    assert.equal(await text('#rc-settings-title'), 'Roblox 自訂工具', 'A manual choice takes precedence over Roblox');
+    assert.equal(await text('#rc-settings-title'), 'ROLUCustomizer', 'A manual choice takes precedence over Roblox');
     await locale('auto');
-    await browser.waitFor("document.querySelector('#rc-settings-title').textContent==='Roblox 自定义工具'");
+    await browser.waitFor("document.querySelector('#rc-settings-title').textContent==='ROLUCustomizer'");
     await locale('id');
     await browser.send('Page.reload'); await waitForDocument(browser, '#HomeContainer');
     await browser.waitFor("RobloxCustomizerI18n.locale()==='id' && !!document.querySelector('.rc-settings-menu-entry')");
@@ -185,9 +185,9 @@ test('Extension UI switches between all supported languages without losing contr
     assert.equal(await text('.rc-settings-nav-button[data-rc-settings-category="pinned-games"] span:last-child'), '고정 게임');
     await locale('auto');
     await browser.evaluate("document.querySelector('meta[name=locale-data]').remove();document.documentElement.lang='zh-TW'");
-    await browser.waitFor("document.querySelector('#rc-settings-title').textContent==='Roblox 自訂工具'");
+    await browser.waitFor("document.querySelector('#rc-settings-title').textContent==='ROLUCustomizer'");
     await browser.evaluate("const meta=document.createElement('meta');meta.name='locale-data';meta.setAttribute('data-language-code','zh-cn');document.head.append(meta)");
-    await browser.waitFor("document.querySelector('#rc-settings-title').textContent==='Roblox 自定义工具'");
+    await browser.waitFor("document.querySelector('#rc-settings-title').textContent==='ROLUCustomizer'");
     await locale('zh-TW'); await browser.click('#rc-done');
 
     await navigate('/games/4623386862/Piggy');

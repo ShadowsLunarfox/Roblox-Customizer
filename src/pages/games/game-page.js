@@ -1390,12 +1390,18 @@
         const cards = publicServerCards(container);
         if ((!waitForCards || cards.length) && (cards.length !== before.length || cards.some((card, index) =>
           ids[index] ? publicServerIdFromCard(card) !== ids[index] : card !== before[index]))) {
+          // React can append cards before re-enabling its pagination control.
+          // Wait for that request to finish before looking for the next page.
+          const next = publicServerLoadMore(container);
+          if (next && (next.disabled || next.getAttribute('aria-disabled') === 'true')
+            || button.isConnected && (button.disabled || button.getAttribute('aria-disabled') === 'true')) return;
           finish('loaded');
         }
       };
       const observer = new MutationObserver(check);
       observer.observe(container,
-        { childList: true, subtree: true, characterData: true });
+        { childList: true, subtree: true, characterData: true, attributes: true,
+          attributeFilter: ['disabled', 'aria-disabled'] });
       signal?.addEventListener('abort', cancel, { once: true });
       // Roblox may replace Load More with a spinner while its request is pending.
       // Its temporary disappearance must not be mistaken for the last page.
@@ -1477,7 +1483,7 @@
     });
   }
 
-  async function searchPublicServers(page, container) {
+  async function searchPublicServers(page, container, requestedPage = 0) {
     const state = publicServerBrowser(container);
     if (state.loading) return;
     state.message = publicServerSearchValidation();
@@ -1490,28 +1496,30 @@
     state.searchController = controller;
     state.searching = true;
     state.loading = true;
-    state.page = 0;
+    if (requestedPage === 0) state.page = 0;
     state.message = 'Searching public servers...';
     syncPublicServerFilters(page, container, publicServerCards(container));
     const current = () => publicServerBrowser(container) === state
-      && !signal.aborted && container.isConnected;
+      && !signal.aborted && container.isConnected && placeIdFromPath() === state.placeId && pageMatchesPath(page);
+    const needed = (requestedPage + 1) * PUBLIC_SERVER_PAGE_SIZE;
+    const foundMessage = matching => matching.length
+      ? `Found ${matching.length} matching ${matching.length === 1 ? 'server' : 'servers'}.`
+      : 'No public servers match all your filters.';
     try {
       // Search applies the selected native sort before scanning further pages.
-      const sorted = await waitForPublicServerBatch(container,
-        { click: () => sortNativePublicServers(container, publicServerFilter.playerSort) }, signal, true);
+      const sorted = requestedPage === 0 ? await waitForPublicServerBatch(container,
+        { click: () => sortNativePublicServers(container, publicServerFilter.playerSort) }, signal, true) : 'unchanged';
       if (!current() || sorted === 'cancelled') return;
       if (sorted === 'timeout') { state.message = 'Could not sort the servers. Try Search again.'; return; }
       syncPublicServerStatuses();
       const version = state.version;
-      let scannedBatches = 0;
-      const broadSort = ['ping','random','newest','oldest'].includes(publicServerFilter.playerSort)
-        || publicServerFilter.locationMode === 'nearest' && publicServerFilter.city !== 'all';
       while (current() && state.version === version) {
         syncPublicServerStatuses();
         const cards = publicServerCards(container);
         const matching = filteredPublicServerCards(cards);
-        if (matching.length && (!broadSort || !publicServerLoadMore(container) || scannedBatches >= 5)) {
-          state.message = `Found ${matching.length} matching ${matching.length === 1 ? 'server' : 'servers'}.`;
+        if (matching.length > requestedPage * PUBLIC_SERVER_PAGE_SIZE) state.page = requestedPage;
+        if (matching.length >= needed) {
+          state.message = foundMessage(matching);
           return;
         }
         if (pendingPublicServerSearchDetails(container)) {
@@ -1519,7 +1527,7 @@
           syncPublicServerFilters(page, container, cards);
           const details = await waitForPublicServerSearchDetails(container, signal, () =>
             !current() || state.version !== version || !pendingPublicServerSearchDetails(container)
-              || filteredPublicServerCards(publicServerCards(container)).length > 0);
+              || filteredPublicServerCards(publicServerCards(container)).length >= needed);
           if (!current() || details === 'cancelled') return;
           if (details === 'timeout') {
             state.message = 'Some server details are still loading. Try Search again.';
@@ -1528,8 +1536,11 @@
           continue;
         }
         const button = publicServerLoadMore(container);
-        if (!button) { state.message = 'No public servers match all your filters.'; return; }
-        if (scannedBatches >= 20) { state.message = 'Search limit reached. Select Search again to check more servers.'; return; }
+        if (!button) {
+          state.message = requestedPage > 0 && matching.length <= requestedPage * PUBLIC_SERVER_PAGE_SIZE
+            ? 'No more servers match these filters.' : foundMessage(matching);
+          return;
+        }
         if (button.disabled || button.getAttribute('aria-disabled') === 'true') {
           const ready = await waitForPublicServerSearchDetails(container, signal, () => {
             const next = publicServerLoadMore(container);
@@ -1542,9 +1553,9 @@
         state.message = `Searching beyond ${cards.length} loaded public servers...`;
         syncPublicServerFilters(page, container, cards);
         const loaded = await waitForPublicServerBatch(container, button, signal);
-        scannedBatches++;
         if (!current() || loaded === 'cancelled') return;
-        if (loaded === 'timeout') { state.message = 'Could not load more servers. Try Search again.'; return; }
+        if (loaded === 'timeout') { state.message = requestedPage > 0
+          ? 'Could not load more servers. Try Next again.' : 'Could not load more servers. Try Search again.'; return; }
       }
     } catch {
       if (current()) state.message = 'Could not complete the search. Try Search again.';
@@ -1564,53 +1575,19 @@
   async function navigatePublicServerPage(page, container, direction) {
     const state = publicServerBrowser(container);
     if (state.loading) return;
-    let matching = filteredPublicServerCards(publicServerCards(container));
+    const matching = filteredPublicServerCards(publicServerCards(container));
     const target = Math.max(0, state.page + direction);
-    if (direction < 0 || target * PUBLIC_SERVER_PAGE_SIZE < matching.length) {
+    if (direction < 0 || (target + 1) * PUBLIC_SERVER_PAGE_SIZE <= matching.length
+      || target * PUBLIC_SERVER_PAGE_SIZE < matching.length && !publicServerLoadMore(container)) {
       state.page = target;
       state.message = '';
       syncPublicServerStatuses();
       return;
     }
     if (!publicServerLoadMore(container)) return;
-    const version = state.version;
     // With no matches yet, Next searches for the first page of matching servers.
     const requestedPage = matching.length ? target : 0;
-    state.loading = true;
-    state.message = '';
-    syncPublicServerFilters(page, container, publicServerCards(container));
-    try {
-      for (let batch = 0; batch < 5; batch += 1) {
-        if (!container.isConnected || publicServerBrowser(container) !== state || state.version !== version) return;
-        const button = publicServerLoadMore(container);
-        if (!button) break;
-        if (button.disabled || button.getAttribute('aria-disabled') === 'true') {
-          state.message = 'Roblox is loading servers. Try Next again in a moment.';
-          break;
-        }
-        const result = await waitForPublicServerBatch(container, button);
-        if (publicServerBrowser(container) !== state || state.version !== version || result === 'cancelled') return;
-        if (result === 'timeout') {
-          state.message = 'Could not load more servers. Try Next again.';
-          break;
-        }
-        syncPublicServerStatuses();
-        matching = filteredPublicServerCards(publicServerCards(container));
-        if (requestedPage * PUBLIC_SERVER_PAGE_SIZE < matching.length) {
-          state.page = requestedPage;
-          break;
-        }
-        if (result === 'end') break;
-      }
-      if (!state.message && requestedPage * PUBLIC_SERVER_PAGE_SIZE >= matching.length) {
-        state.message = publicServerLoadMore(container)
-          ? 'No matching servers in these batches. Select Next to keep searching.'
-          : 'No more servers match these filters.';
-      }
-    } finally {
-      state.loading = false;
-      schedule();
-    }
+    await searchPublicServers(page, container, requestedPage);
   }
 
   function createPublicServerFilters(page, container) {
@@ -3461,7 +3438,7 @@
     + '[data-radix-popper-content-wrapper], [data-popper-placement]';
   const OWNED_UI = '#rc-settings-overlay, #rc-home-greeting, #rc-playtime-game-page, '
     + '#rc-x-feed-panel, #rc-youtube-feed-panel, #rc-rolimons-panel, '
-    + '.rc-public-server-filters, .rc-public-server-pagination, ' + PRIVATE_SERVER_RENDER_SELECTOR;
+    + '#rc-private-link-collection, #rc-badge-comparison, .rc-public-server-filters, .rc-public-server-pagination, ' + PRIVATE_SERVER_RENDER_SELECTOR;
   let observedFeaturePath = routePath();
   function featureMutation(record, scope) {
     const target = record.target instanceof Element ? record.target : record.target.parentElement;

@@ -74,7 +74,7 @@ test('Support settings keep contact links, QQ copying and localized layouts usab
         assert.equal(state.qr.href, new URL('/'+qrImage, url).href);assert.equal(state.qr.target, '_blank');
         assert.equal(state.qr.naturalHeight, 2286);assert.ok(state.qr.width > 100 && state.qr.width <= 280);
         assert.ok(Math.abs(state.qr.width / state.qr.height - 1284 / 2286) < .001, `${label}: the original QR image is not cropped or stretched`);
-        if (locale !== 'en') { assert.notEqual(state.qr.alt, 'QQ group QR code for Roblox Customizer');assert.notEqual(state.qr.description, 'Open QQ group QR code'); }
+        if (locale !== 'en') { assert.notEqual(state.qr.alt, 'QQ group QR code for ROLUCustomizer');assert.notEqual(state.qr.description, 'Open QQ group QR code'); }
         if (locale !== 'en') assert.notEqual(state.copy, 'Copy group number');
         for (const action of state.actions) {
           assert.ok(action.height >= 44 && action.left >= 0 && action.right <= width, `${label}: contacts have usable buttons`);

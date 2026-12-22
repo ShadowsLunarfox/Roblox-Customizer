@@ -20,7 +20,9 @@ function savedData() {
     customAccentColor:'#aabbcc',hideFavorites:true,hiddenRecommendedGames:[{placeId:'111',name:'Hidden'}],
     greetingMorning:'Good morning',showHomeBanner:false,showHomeBannerBackground:false,showHomeAvatar:false,showHomeLabel:true,
     showHomeDisplayName:false,showHomeUsername:true,showHomeGreeting:false,showHomeClock:false,
-    clockShowDate:false,showHomeMostPlayed:true,showPinnedGames:false,showHomeFriends:false,showPinnedFriends:false,_writer:'do-not-export'},
+    clockShowDate:false,showHomeMostPlayed:true,showPinnedGames:false,showHomeFriends:false,showPinnedFriends:false,
+    showAvatarSandbox:false,showBadgeComparison:false,showPrivateServerLinks:false,
+    showInventoryObtainedDates:false,showSaleCountdown:false,_writer:'do-not-export'},
     robuxCurrency:{enabled:false,currency:'CNY'},pinnedGames:[{universeId:456,placeId:789,name:'Private game',folderId:'favorites',iconUrl:'',updatedAt:123}],
     pinnedGameFolders:[{id:'favorites',name:'我的游戏'}],rcPlaytimeHistory:history,playtimeTrackingEnabled:true,
     rcGameNotes:gameNotes.update(null,{placeId:789,name:'Private game'},'私人攻略\n第二行',12345),
@@ -56,6 +58,7 @@ test('backup includes every preference and account, preserves folder links, and 
   assert.equal(data.customBackground.showPinnedGames, false);
   assert.equal(data.customBackground.showHomeFriends, false);
   assert.equal(data.customBackground.showPinnedFriends, false);
+  for (const key of ['showAvatarSandbox', 'showBadgeComparison', 'showPrivateServerLinks', 'showInventoryObtainedDates', 'showSaleCountdown']) assert.equal(data.customBackground[key], false);
   assert.equal(data.customBackground.showHomeBannerBackground, false);
   assert.equal(data.rcGameNotes.notes[0].text, '私人攻略\n第二行');
   assert.deepEqual(backup.validate(copy(envelope(data))).data, data);

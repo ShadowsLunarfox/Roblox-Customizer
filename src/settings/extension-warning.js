@@ -64,7 +64,7 @@
       // Separate keys let different tabs acknowledge different extensions
       // without overwriting each other's notice history.
       saveQueue = saveQueue.then(() => chrome.storage.local.set(values)).catch(error => {
-        console.warn('Roblox Customizer: Could not remember the extension notice.', error);
+        console.warn('ROLUCustomizer: Could not remember the extension notice.', error);
       });
     }
     current.close();
@@ -97,8 +97,8 @@
       <div class="rc-extension-warning-content" tabindex="0" role="region" aria-label="Extension compatibility information">
         <p>The following extensions were detected running on this page:</p>
         <ul aria-label="Detected extensions"></ul>
-        <p>Roblox Customizer makes extensive changes to the Roblox website's layout, styles, and some interactions. When another extension changes the same areas, these changes may affect one another, causing duplicate buttons or features, overlapping elements, misplaced content, or problems displaying or loading some content.</p>
-        <p><strong id="rc-extension-warning-choice">You can keep using these extensions together. You do not have to choose just one.</strong> <span>You decide which extensions and features to keep. Roblox Customizer will not automatically disable other extensions or change their settings because of this notice.</span></p>
+        <p>ROLUCustomizer makes extensive changes to the Roblox website's layout, styles, and some interactions. When another extension changes the same areas, these changes may affect one another, causing duplicate buttons or features, overlapping elements, misplaced content, or problems displaying or loading some content.</p>
+        <p><strong id="rc-extension-warning-choice">You can keep using these extensions together. You do not have to choose just one.</strong> <span>You decide which extensions and features to keep. ROLUCustomizer will not automatically disable other extensions or change their settings because of this notice.</span></p>
         <p>Detecting another extension does not mean a conflict will occur. If the page looks and works normally, you can continue without changing anything.</p>
         <p>If you notice a problem, you can try refreshing the page first. If it continues, you can choose to temporarily turn off overlapping features in an extension's settings, then refresh the page to check the result. You decide which extension's features to adjust; you do not need to uninstall an entire extension.</p>
       </div>
