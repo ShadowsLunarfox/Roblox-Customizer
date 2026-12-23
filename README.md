@@ -124,7 +124,7 @@ Removing friends changes your Roblox relationships and cannot be undone by the e
 
 - View badge and gamepass details, private-server cards, and a **Game notes** panel on game pages.
 - Load badge completion across all pages, search earned or missing badges, and compare with a user by username or profile link. Partial loads are labeled, and loading can be stopped and continued.
-- Save private-server links with names and notes on the game's Servers page. Collections are local to this browser and have their own JSON import/export; they are separate from full settings backups.
+- Save private-server links with names and notes on the game's Servers page. Each saved or imported link has a Join button that uses Roblox's native launcher without navigating away. Share links are prepared before joining; preparation failures can be retried. Collections are local to this browser and have their own JSON import/export; they are separate from full settings backups.
 - Search public servers using player ranges, not-full status, country, city, and ping. Use connection sorting, shuffle, random join, and preferred-city fallback.
 - Choose regions on an interactive globe by dragging, zooming, clicking a country, or searching its name.
 - See server performance, Roblox-reported language matches, and running place versions when that data is available. Language matches follow Roblox's website language and do not confirm what players actually speak.

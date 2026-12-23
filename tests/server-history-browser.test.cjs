@@ -38,7 +38,7 @@ function fixture() {
       alarms:{async get(key){return alarms.get(key)},async create(key,value){alarms.set(key,value)},async clear(key){return alarms.delete(key)},onAlarm:{addListener(){}}},
       runtime:{id:'fixture',lastError:null,getManifest:()=>({version:'1.0'}),getURL:file=>'/'+file,onMessage:{addListener:fn=>messages.push(fn)},onStartup:{addListener(){}},onInstalled:{addListener(){}},
         sendMessage(message,callback){if(['rc-data-backup','rc-server-history','rc-playtime'].includes(message.type)){for(const fn of messages)if(fn(message,{id:'fixture',url:'https://www.roblox.com'+location.pathname,frameId:0},callback))return;}
-        queueMicrotask(()=>callback(message.type==='rc-home-user'?{id:currentUser,name:'Player',displayName:'Player'}:{ok:true,games:[],folders:[],servers:[],data:[]}));}}};
+        queueMicrotask(()=>callback(message.type==='rc-home-user'?{id:currentUser,name:'Player',displayName:'Player'}:{ok:true,games:[],folders:[],servers:[],links:[],data:[]}));}}};
     window.navigateGame=(placeId,universeId,prefix='')=>{history.pushState({},'', prefix+'/games/'+placeId+'/Test');const main=document.querySelector('main');main.id='game-detail-page';main.dataset.placeId=placeId;
       main.innerHTML='<h1>Game</h1><div id="game-detail-meta-data" data-place-id="'+placeId+'"'+(universeId?' data-universe-id="'+universeId+'"':'')+'></div><section id="game-instances"></section>';dispatchEvent(new PopStateEvent('popstate'))};
     </script>${scripts.map(file => `<script src="/${file}"></script>`).join('')}</body></html>`;
@@ -61,18 +61,20 @@ test('recent servers stay off Home and use separate six-server game lists across
     assert.equal(await browser.evaluate("!!document.querySelector('#rc-server-history-home')"), false);
     await browser.evaluate("document.querySelector('.rc-settings-menu-entry').click()");
     await browser.waitFor("!!document.querySelector('#rc-server-history-settings h3')");
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="games"]');
     for (const locale of ['en', 'id', 'zh-CN', 'zh-TW']) for (const [theme, width] of [['dark', 1280], ['light', 390]]) {
       await browser.send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false });
       await browser.evaluate(`document.body.className='${theme}-theme';RobloxCustomizerI18n.setLanguage('${locale}');document.querySelector('#rc-server-history-settings').scrollIntoView({block:'start'})`);
       await pause(80);
       assert.equal(await browser.evaluate("document.querySelector('.rc-settings-dialog').scrollWidth>document.querySelector('.rc-settings-dialog').clientWidth+1"), false, `${locale}/${theme}: settings fit`);
-      if (process.env.SETTINGS_SCREENSHOTS) {
-        for (const category of ['appearance', 'home', 'social', 'currency', 'data']) {
+      if (process.env.SETTINGS_SCREENSHOTS && locale === 'zh-CN' && theme === 'dark') {
+        for (const category of ['appearance', 'theme', 'fonts', 'home', 'games', 'data']) {
           await browser.click(`.rc-settings-nav-button[data-rc-settings-category="${category}"]`);
           await pause(80);
           const shot = await browser.send('Page.captureScreenshot');
           fs.writeFileSync(path.join(process.env.SETTINGS_SCREENSHOTS, `${locale}-${theme}-${category}.png`), Buffer.from(shot.data, 'base64'));
         }
+        await browser.click('.rc-settings-nav-button[data-rc-settings-category="games"]');
         await browser.evaluate("document.querySelector('#rc-server-history-settings').scrollIntoView({block:'start'})");
       }
       assert.equal(await browser.evaluate("document.querySelector('#rc-server-history-settings h3').textContent"), { en: 'Recent servers', id: 'Server terbaru', 'zh-CN': '最近的服务器', 'zh-TW': '最近的伺服器' }[locale]);

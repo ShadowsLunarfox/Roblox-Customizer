@@ -34,6 +34,7 @@
     "https://games.roblox.com/*",
     "https://apis.roblox.com/universes/v1/places/*",
     "https://apis.roblox.com/marketplace-items/v1/items/details",
+    "https://apis.roblox.com/sharelinks/v1/resolve-link",
     "https://groups.roblox.com/*",
     "https://gamejoin.roblox.com/*",
     "https://ipwho.is/*",
@@ -202,6 +203,8 @@
         "src/settings/terms-acceptance.js",
         "src/settings/language-warning.js",
         "src/settings/extension-warning.js",
+        "src/pages/games/game-collections-core.js",
+        "src/settings/private-server-links.js",
         "src/settings/settings.js",
         "src/settings/settings-guide.js",
         "src/settings/update-announcement-core.js",
@@ -243,7 +246,6 @@
         "src/shared/compatibility.js",
         "src/servers/server-globe.js",
         "src/pages/games/game-page.js",
-        "src/pages/games/game-collections-core.js",
         "src/pages/games/game-collections.js"
       ],
       "run_at": "document_start"

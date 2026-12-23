@@ -155,7 +155,9 @@ test('localized Home keeps pins and folders when hidden, reloaded, and restored 
       assert.equal(await browser.evaluate('RobloxCustomizerI18n.locale()'), locale, 'Reload keeps the selected extension language');
       assert.equal(await browser.evaluate("document.querySelector('#rc-show-pinned-games').checked"), false);
       await checkLibrary();
+      await browser.click('.rc-settings-nav-button[data-rc-settings-category="home"]');
       await browser.click('#rc-home-show-banner');
+      await browser.click('.rc-settings-nav-button[data-rc-settings-category="pinned-games"]');
       await browser.click('#rc-show-pinned-games');
       await browser.waitFor("readSaved().customBackground.showPinnedGames===true && document.querySelectorAll('.rc-pinned-game-card').length===3");
       assert.equal(await visible('#rc-pinned-games'), true, 'Pins can be shown while the banner is disabled');
@@ -163,6 +165,7 @@ test('localized Home keeps pins and folders when hidden, reloaded, and restored 
       assert.deepEqual(await browser.evaluate('({games:readSaved().pinnedGames,folders:readSaved().pinnedGameFolders})'), pinnedData,
         'Visibility preserves every saved game and its folder');
       assert.equal(await browser.evaluate("pinRequests.every(request=>request.action==='list')"), true, 'Visibility never sends a pin mutation');
+      await browser.click('.rc-settings-nav-button[data-rc-settings-category="home"]');
       await browser.click('#rc-home-show-banner');
       await browser.click('#rc-done');
       await browser.waitFor(homeReady);
@@ -171,6 +174,7 @@ test('localized Home keeps pins and folders when hidden, reloaded, and restored 
     await browser.waitFor("!!document.querySelector('#rc-pin-game:not(:disabled)') && !document.querySelector('.rc-game-pin-folder').hidden");
     await browser.evaluate("window.oldPinButton=document.querySelector('#rc-pin-game')");
     await openSettings();
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="pinned-games"]');
     await browser.click('#rc-show-pinned-games');
     await browser.waitFor("readSaved().customBackground.showPinnedGames===false && !document.querySelector('.rc-game-pin-control, .rc-game-pin-folder')");
     const requestsBefore = await browser.evaluate('pinRequests.length');

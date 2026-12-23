@@ -43,8 +43,8 @@
   ];
   const FEATURES = [
     { key: 'showAvatarSandbox', id: 'rc-show-avatar-sandbox', label: 'Enable avatar sandbox' },
-    { key: 'showBadgeComparison', id: 'rc-show-badge-comparison', label: 'Enable badge completion & comparison' },
-    { key: 'showPrivateServerLinks', id: 'rc-show-private-server-links', label: 'Enable saved private server links' },
+    { key: 'showBadgeComparison', id: 'rc-show-badge-comparison', label: 'Enable badge completion & comparison', group: 'games' },
+    { key: 'showPrivateServerLinks', id: 'rc-show-private-server-links', label: 'Enable saved private server links', group: 'games' },
     { key: 'showInventoryObtainedDates', id: 'rc-show-inventory-obtained-dates', label: 'Show inventory acquisition dates' },
     { key: 'showSaleCountdown', id: 'rc-show-sale-countdown', label: 'Show limited-time sale countdowns' }
   ];
@@ -1884,41 +1884,83 @@
 
   function organizeSettingsCategories() {
     const dialog = modal.querySelector('.rc-settings-dialog');
+    const background = document.createElement('section');
+    background.className = 'rc-settings-background-card rc-settings-card';
+    for (const selector of ['.rc-default-source', '.rc-settings-field', '.rc-settings-options']) {
+      background.append(modal.querySelector(selector));
+    }
+    dialog.append(background);
+    for (const node of modal.querySelectorAll('.rc-settings-glass, .rc-settings-colors, .rc-settings-fonts, '
+      + '.rc-settings-features, .rc-settings-game-features, .rc-settings-sandbox, .rc-settings-pinned-games, '
+      + '.rc-home-visibility-controls, .rc-settings-hidden-recommendations, .rc-settings-friends, '
+      + '.rc-settings-home-banner, .rc-settings-greetings, .rc-settings-clock, '
+      + '#rc-playtime-settings, #rc-server-history-settings, .rc-settings-language, .rc-settings-backup')) {
+      node.classList.add('rc-settings-card');
+    }
+    const homeTitle = document.createElement('h4');
+    homeTitle.textContent = 'Home sections';
+    modal.querySelector('.rc-home-visibility-controls').prepend(homeTitle);
+    const reset = document.createElement('section');
+    reset.className = 'rc-settings-card rc-settings-danger';
+    const resetTitle = document.createElement('h4');
+    resetTitle.textContent = 'Reset extension data';
+    const resetHint = document.createElement('p');
+    resetHint.className = 'rc-settings-hint';
+    resetHint.textContent = 'Delete locally saved extension data.';
+    reset.append(resetTitle, resetHint, modal.querySelector('#rc-reset-all'));
+    dialog.append(reset);
     const layout = document.createElement('div');
     layout.className = 'rc-settings-layout';
-    layout.innerHTML = '<nav class="rc-settings-nav" aria-label="Settings categories"></nav>'
+    layout.innerHTML = '<nav class="rc-settings-nav" role="tablist" aria-label="Settings categories"></nav>'
       + '<div class="rc-settings-content" tabindex="0" aria-label="Settings content"></div>';
     dialog.insertBefore(layout, modal.querySelector('.rc-settings-language'));
     const nav = layout.querySelector('.rc-settings-nav');
     const content = layout.querySelector('.rc-settings-content');
     const categories = [
-      { id: 'appearance', title: 'Appearance', nodes: ['.rc-default-source', '.rc-settings-field',
-        '.rc-settings-options', '.rc-settings-glass', '.rc-settings-colors', '.rc-settings-fonts'] },
-      { id: 'features', title: 'Features', nodes: ['.rc-settings-features', '.rc-settings-sandbox'] },
-      { id: 'home', title: 'Home page', nodes: ['.rc-settings-home', '#rc-playtime-settings', '#rc-server-history-settings'] },
-      { id: 'pinned-games', title: 'Pinned Games', nodes: ['.rc-settings-pinned-games'] },
-      { id: 'social', title: 'Social', nodes: ['.rc-settings-social'] },
-      { id: 'currency', title: 'Currency', nodes: ['#rc-currency-settings'] },
-      { id: 'data', title: 'Language & data', nodes: ['.rc-settings-language', '.rc-settings-backup'] },
-      { id: 'support', title: 'Support & feedback', nodes: ['.rc-settings-support'] }
+      { id: 'appearance', title: 'Background', group: 'Appearance', fallback: true, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 4-6 5 7"/>', nodes: ['.rc-settings-background-card'] },
+      { id: 'theme', title: 'Colors & panels', group: 'Appearance', fallback: true, icon: '<path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4 2 2 0 0 1 0-4h3a4 4 0 0 0 4-4c0-3-4-6-9-6Z"/><path d="M7 10h.01M11 7h.01M16 8h.01"/>', nodes: ['.rc-settings-glass', '.rc-settings-colors'] },
+      { id: 'fonts', title: 'Website font', group: 'Appearance', fallback: true, icon: '<path d="m3 20 7-16 7 16M6 14h8M17 10h5M19.5 10v10"/>', nodes: ['.rc-settings-fonts'] },
+      { id: 'home', title: 'Home page', group: 'Pages & tools', icon: '<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-8h6v8"/>', nodes: ['.rc-settings-home'] },
+      { id: 'features', title: 'Avatar & items', group: 'Pages & tools', icon: '<circle cx="12" cy="6" r="3"/><path d="M5 21v-7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v7M9 15v6M15 15v6"/>', nodes: ['.rc-settings-features', '.rc-settings-sandbox'] },
+      { id: 'social', title: 'Social', group: 'Pages & tools', icon: '<path d="M4 4h16v12H10l-6 5Z"/><path d="M8 8h8M8 12h5"/>', nodes: ['.rc-settings-social'] },
+      { id: 'games', title: 'Games & servers', group: 'Games & collections', icon: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M12 6.5h5M12 17.5h5"/>', nodes: ['.rc-settings-game-features', '#rc-playtime-settings', '#rc-server-history-settings'] },
+      { id: 'pinned-games', title: 'Pinned Games', group: 'Games & collections', icon: '<path d="m15 3 6 6-4 1-4 4-1 4-6-6 4-1 4-4ZM9 15l-6 6"/>', nodes: ['.rc-settings-pinned-games'] },
+      { id: 'private-servers', title: 'Private server links', group: 'Games & collections', icon: '<path d="m9 15 6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M16 7l1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0"/>', nodes: ['#rc-private-links-settings'] },
+      { id: 'currency', title: 'Currency', group: 'General', icon: '<circle cx="12" cy="12" r="9"/><path d="M15 8H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9M12 5v14"/>', nodes: ['#rc-currency-settings'] },
+      { id: 'data', title: 'Language & data', group: 'General', icon: '<path d="M3 5h12M9 3v2M5 5c0 6 5 10 9 10M13 5c0 6-5 10-9 10M14 21l4-10 4 10M16 17h4"/>', nodes: ['.rc-settings-language', '.rc-settings-backup', '.rc-settings-danger'] },
+      { id: 'support', title: 'Support & feedback', group: 'General', fallback: true, icon: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/>', nodes: ['.rc-settings-support'] }
     ];
-    for (const [index, category] of categories.entries()) {
+    const groups = new Map();
+    for (const category of categories) {
+      if (!groups.has(category.group)) {
+        const group = document.createElement('div');
+        group.className = 'rc-settings-nav-group';
+        group.setAttribute('role', 'presentation');
+        const label = document.createElement('p');
+        label.className = 'rc-settings-nav-group-title';
+        label.textContent = category.group;
+        group.append(label); nav.append(group); groups.set(category.group, group);
+      }
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'rc-settings-nav-button';
+      button.id = `rc-settings-tab-${category.id}`;
       button.dataset.rcSettingsCategory = category.id;
+      button.setAttribute('role', 'tab');
       button.setAttribute('aria-controls', `rc-settings-category-${category.id}`);
-      button.innerHTML = `<span class="rc-settings-nav-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span>${category.title}</span>`;
-      nav.append(button);
+      button.innerHTML = `<svg class="rc-settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${category.icon}</svg><span>${category.title}</span>`;
+      groups.get(category.group).append(button);
       const section = document.createElement('section');
       section.className = 'rc-settings-category';
       section.id = `rc-settings-category-${category.id}`;
       section.dataset.rcSettingsCategory = category.id;
+      section.dataset.rcSettingsFallback = String(category.fallback === true);
+      section.setAttribute('role', 'tabpanel');
+      section.setAttribute('aria-labelledby', button.id);
       const heading = document.createElement('h3');
       heading.className = 'rc-settings-category-heading';
       heading.id = `rc-settings-category-title-${category.id}`;
       heading.textContent = category.title;
-      section.setAttribute('aria-labelledby', heading.id);
       section.append(heading);
       for (const selector of category.nodes) {
         const node = modal.querySelector(selector);
@@ -1926,41 +1968,43 @@
       }
       content.append(section);
     }
-    const selectCategory = (id, scroll) => {
+    const scrollPositions = new Map();
+    let shownCategory = '';
+    const selectCategory = id => {
       const target = content.querySelector(`#rc-settings-category-${id}`);
-      if (!target) return;
+      const selected = nav.querySelector(`button[data-rc-settings-category="${id}"]`);
+      if (!target || selected?.hidden || selected?.disabled) return;
+      nav.setAttribute('aria-orientation', matchMedia('(max-width: 760px)').matches ? 'horizontal' : 'vertical');
+      if (shownCategory === id) return;
+      if (shownCategory) scrollPositions.set(shownCategory, content.scrollTop);
       activeSettingsCategory = id;
       for (const button of nav.querySelectorAll('button')) {
-        if (button.dataset.rcSettingsCategory === id) button.setAttribute('aria-current', 'true');
+        const active = button === selected;
+        button.setAttribute('aria-selected', String(active));
+        button.tabIndex = active ? 0 : -1;
+        if (active) button.setAttribute('aria-current', 'true');
         else button.removeAttribute('aria-current');
       }
-      if (scroll) content.scrollTop += target.getBoundingClientRect().top - content.getBoundingClientRect().top;
+      for (const section of content.querySelectorAll('.rc-settings-category')) section.hidden = section !== target;
+      shownCategory = id;
+      content.scrollTop = scrollPositions.get(id) || 0;
     };
     nav.addEventListener('click', event => {
       const button = event.target.closest('button[data-rc-settings-category]');
-      if (button) selectCategory(button.dataset.rcSettingsCategory, true);
+      if (button) selectCategory(button.dataset.rcSettingsCategory);
     });
-    let scrollQueued = false;
-    content.addEventListener('scroll', () => {
-      if (scrollQueued) return;
-      scrollQueued = true;
-      requestAnimationFrame(() => {
-        scrollQueued = false;
-        if (!content.isConnected) return;
-        const top = content.getBoundingClientRect().top + 20;
-        let current = categories[0].id;
-        const sections = [...content.querySelectorAll('.rc-settings-category')].filter(section => !section.hidden);
-        for (const section of sections) {
-          if (section.getBoundingClientRect().top > top) break;
-          current = section.dataset.rcSettingsCategory;
-        }
-        if (content.scrollTop + content.clientHeight >= content.scrollHeight - 2) {
-          current = sections.at(-1)?.dataset.rcSettingsCategory || current;
-        }
-        selectCategory(current, false);
-      });
-    }, { passive: true });
-    selectCategory(activeSettingsCategory, true);
+    nav.addEventListener('keydown', event => {
+      const tabs = [...nav.querySelectorAll('button')].filter(button => !button.hidden && !button.disabled);
+      let index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      if (['ArrowDown', 'ArrowRight'].includes(event.key)) index = (index + 1) % tabs.length;
+      else if (['ArrowUp', 'ArrowLeft'].includes(event.key)) index = (index + tabs.length - 1) % tabs.length;
+      else if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = tabs.length - 1;
+      else return;
+      event.preventDefault();selectCategory(tabs[index].dataset.rcSettingsCategory);tabs[index].focus();
+    });
+    selectCategory(activeSettingsCategory);
     globalThis.RobloxCustomizerI18n?.localize(layout);
   }
 
@@ -2009,7 +2053,7 @@
           <p>To use all features, switch Roblox's language to English, Simplified Chinese, Traditional Chinese, Indonesian, Japanese, Thai, or Korean.</p>
           <a href="/my/account#!/info">Open Roblox language settings</a>
         </section>
-        <p class="rc-settings-intro">Changes save automatically. Sliders and colors apply when released or after a short pause. GIFs and MP4 videos stay animated.</p>
+        <p class="rc-settings-intro">Choose a section. Your settings save automatically.</p>
         <div class="rc-settings-language">
           <label for="rc-ui-language">Extension language</label>
           <select id="rc-ui-language">
@@ -2025,7 +2069,11 @@
         </div>
         <div id="rc-currency-settings" class="rc-settings-currency"></div>
         <section class="rc-settings-features">
-          ${FEATURES.map(control => `<label for="${control.id}" class="rc-settings-toggle"><input id="${control.id}" type="checkbox"> ${control.label}</label>`).join('')}
+          ${FEATURES.filter(control => control.group !== 'games').map(control => `<label for="${control.id}" class="rc-settings-toggle"><input id="${control.id}" type="checkbox"> ${control.label}</label>`).join('')}
+          <p class="rc-settings-hint">Turning off a feature keeps your saved data.</p>
+        </section>
+        <section class="rc-settings-game-features">
+          ${FEATURES.filter(control => control.group === 'games').map(control => `<label for="${control.id}" class="rc-settings-toggle"><input id="${control.id}" type="checkbox"> ${control.label}</label>`).join('')}
           <p class="rc-settings-hint">Turning off a feature keeps your saved data.</p>
         </section>
         <section class="rc-settings-sandbox"><h3>Avatar sandbox</h3><p class="rc-settings-hint">Try on catalog items and save outfits locally.</p><button id="rc-open-sandbox" type="button" class="rc-button rc-button-secondary">Open avatar sandbox</button><p id="rc-sandbox-launch-status" role="status"></p></section>
@@ -2097,6 +2145,7 @@
           <p id="rc-saved-pinned-status" class="rc-settings-hint" role="status"></p>
           <button id="rc-saved-pinned-more" type="button" class="rc-button rc-button-secondary" hidden>Show more games</button>
         </div>
+        <div id="rc-private-links-settings"></div>
         <div class="rc-settings-home">
           <div class="rc-home-visibility-controls" role="group" aria-label="Home page visibility">
             <label for="rc-hide-favorites" class="rc-settings-toggle">
@@ -2252,6 +2301,7 @@
       globalThis.RobloxCustomizerCurrency?.mountSettings(modal.querySelector('#rc-currency-settings'));
       globalThis.RobloxCustomizerPlaytimeUI?.mountSettings(modal.querySelector('#rc-playtime-settings'));
       globalThis.RobloxCustomizerServerHistoryUI?.mountSettings(modal.querySelector('#rc-server-history-settings'));
+      globalThis.RobloxCustomizerPrivateLinksSettings?.mountSettings(modal.querySelector('#rc-private-links-settings'));
     }
     organizeSettingsCategories();
     refreshFeatureControls();
@@ -2458,12 +2508,16 @@
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
     if (!enhancementsEnabled()) {
-      for (const node of modal.querySelectorAll('.rc-settings-glass, #rc-settings-category-features, #rc-settings-category-home, #rc-settings-category-pinned-games, #rc-settings-category-social, #rc-settings-category-currency, #rc-settings-category-data, #rc-reset-all, .rc-action-spacer')) {
+      for (const node of modal.querySelectorAll('.rc-settings-glass, .rc-settings-category[data-rc-settings-fallback="false"], #rc-reset-all, .rc-action-spacer')) {
         node.hidden = true;
         for (const input of node.querySelectorAll('input, select, button')) input.disabled = true;
       }
       for (const button of modal.querySelectorAll('.rc-settings-nav-button')) {
-        button.hidden = !['appearance', 'support'].includes(button.dataset.rcSettingsCategory);
+        button.hidden = !['appearance', 'theme', 'fonts', 'support'].includes(button.dataset.rcSettingsCategory);
+        button.disabled = button.hidden;
+      }
+      for (const group of modal.querySelectorAll('.rc-settings-nav-group')) {
+        group.hidden = ![...group.querySelectorAll('button')].some(button => !button.hidden);
       }
       modal.querySelector('#rc-reset-all').disabled = true;
       modal.querySelector('#rc-file').accept = 'image/*';

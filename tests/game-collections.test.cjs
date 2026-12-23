@@ -9,6 +9,43 @@ function worker(fetch){
   return{api:root.RobloxCustomizerGameCollectionsBackground,saved};
 }
 const link=(extra={})=>({id:'saved-1',placeId:123,name:'Friends',note:'Weekend',url:'https://www.roblox.com/games/123/Game?privateServerLinkCode=12345678901234567890123456789012',...extra});
+
+test('Settings manage the shared collection across games without relaxing the game-page endpoint',async()=>{
+  const w=worker(()=>assert.fail('Collection management must stay local'));
+  const home={...sender,url:'https://www.roblox.com/home'};
+  const manager=(action,extra={},source=home)=>w.api.handle({type:'rc-private-links-manager',action,...extra},source);
+  const other=link({id:'other',placeId:456,name:'Other game',url:'https://www.roblox.com/games/456?privateServerLinkCode=abcdefghij123456'});
+  await manager('import-links',{data:{format:C.FORMAT,version:1,links:[link(),other]}});
+  const list=await manager('links');assert.equal(list.links.length,2);
+  assert.equal((await w.api.handle({placeId:123,action:'links'},sender)).links.length,1);
+  assert.equal(await w.api.handle({placeId:123,action:'links'},home),null);
+  const item=list.links.find(entry=>entry.placeId===456),id=item.id;
+  await manager('update-link',{id,entry:{...item,placeId:999,name:'Renamed',note:'New note'}});
+  const updated=(await manager('links')).links.find(entry=>entry.id===id);
+  assert.equal(updated.name,'Renamed');assert.equal(updated.note,'New note');assert.equal(updated.placeId,456);
+  await manager('remove-link',{id});assert.equal((await manager('links')).links.length,1);
+  await manager('save-link',{entry:updated});assert.equal((await manager('links')).links.length,2,'Undo can restore a removed link');
+  for(const source of [{...home,id:'other'},{...home,frameId:1},{...home,url:'https://roblox.com.evil.test/home'},{...home,url:'http://www.roblox.com/home'},{...home,url:'https://example.test/home'}])assert.equal(await manager('links',{},source),null);
+  assert.equal(await manager('prepare-private-join',{id}),null,'The manager cannot invoke game-only lookups');
+});
+
+test('Settings imports and edits validate all records before writing and preserve independent records',async()=>{
+  const w=worker(()=>assert.fail('Collection edits must not use the network'));
+  const manager=(action,extra={})=>w.api.handle({type:'rc-private-links-manager',action,...extra},{...sender,url:'https://www.roblox.com/my/avatar'});
+  await manager('import-links',{data:{format:C.FORMAT,version:1,links:[link(),link({id:'second',name:'Second',url:'https://www.roblox.com/share?code=abcdef1234567890&type=Server'})]}});
+  const before=JSON.stringify(w.saved),entries=(await manager('links')).links;
+  await assert.rejects(manager('update-link',{id:entries[0].id,entry:{...entries[0],url:entries[1].url}}),/already saved/);
+  await assert.rejects(manager('update-link',{id:entries[0].id,entry:{...entries[0],url:'javascript:alert(1)'}}));
+  await assert.rejects(manager('update-link',{id:'removed',entry:entries[0]}),/no longer exists/);
+  await assert.rejects(manager('import-links',{data:{format:C.FORMAT,version:1,links:[link({name:'Would overwrite'}),link({id:'bad',url:'https://example.test/'})]}}));
+  assert.equal(JSON.stringify(w.saved),before,'Rejected changes leave the whole collection intact');
+  await Promise.all([
+    manager('update-link',{id:entries[0].id,entry:{...entries[0],name:'Edited in settings'}}),
+    w.api.handle({placeId:123,action:'save-link',entry:link({name:'Added on game page',url:'https://www.roblox.com/games/123?privateServerLinkCode=addedfromgame12345'})},sender)
+  ]);
+  const result=(await manager('links')).links;
+  assert.equal(result.length,3);assert.ok(result.some(item=>item.name==='Edited in settings'));assert.ok(result.some(item=>item.name==='Added on game page'));
+});
 test('Private server collections accept canonical Roblox links, deduplicate and reject unrelated or executable URLs',()=>{
   assert.equal(C.privateLink(link().url+'&tracking=discard',123),'https://www.roblox.com/games/123?privateServerLinkCode=12345678901234567890123456789012');
   assert.equal(C.privateLink('https://roblox.com/share?code=abcdef1234567890&type=Server',123),'https://www.roblox.com/share?code=abcdef1234567890&type=Server');
@@ -70,4 +107,31 @@ test('Badge icons are batched, cached, matched by badge ID and optional when thu
   for(const id of [2,3,4])assert.equal(first.items[id-1].icon,'');
   fail=true;const second=await request();assert.equal(second.items.length,60);assert.equal(second.items[0].icon,first.items[0].icon);assert.deepEqual(calls.at(-1),[2,3,4],'Only missing icons are requested again');
   for(const value of ['http://tr.rbxcdn.com/a','https://user:secret@tr.rbxcdn.com/a','https://tr.rbxcdn.com:8443/a','data:image/png;base64,AA'])assert.equal(C.thumbnailURL(value),'');
+});
+
+test('Saved share links resolve to native join data with CSRF handling, caching and game validation',async()=>{
+  const calls=[];let challenge=true,mode='valid';
+  const w=worker(async(url,options)=>{
+    calls.push({url,options});assert.equal(url,'https://apis.roblox.com/sharelinks/v1/resolve-link');assert.equal(options.method,'POST');assert.equal(options.credentials,'include');assert.equal(options.redirect,'error');
+    const body=JSON.parse(options.body);assert.equal(body.linkType,'Server');assert.ok(/^[a-z\d]{16,100}$/i.test(body.linkId));
+    if(challenge){challenge=false;return new Response('',{status:403,headers:{'x-csrf-token':'resolve-token'}});}
+    assert.equal(options.headers['x-csrf-token'],'resolve-token');
+    if(mode==='httpError')return new Response('',{status:503});
+    return Response.json({privateServerInviteData:{status:mode==='expired'?'Expired':'Valid',placeId:mode==='wrongGame'?456:123,linkCode:mode==='badCode'?'invalid':'98765432109876543210'}});
+  });
+  const send=(action,extra={})=>w.api.handle({placeId:123,action,...extra},sender);
+  await send('save-link',{entry:link()});const legacy=w.saved[C.KEY].links[0];
+  assert.equal((await send('prepare-private-join',{id:legacy.id})).linkCode,'12345678901234567890123456789012');assert.equal(calls.length,0);
+  await send('save-link',{entry:link({name:'Shared',url:'https://www.roblox.com/share?code=abcdef1234567890&type=Server'})});
+  const saved=w.saved[C.KEY].links[0],before=JSON.stringify(w.saved);
+  const prepared=await Promise.all([send('prepare-private-join',{id:saved.id}),send('prepare-private-join',{id:saved.id})]);
+  assert.equal(prepared[0].placeId,123);assert.equal(prepared[0].linkCode,'98765432109876543210');assert.equal(calls.length,2,'Concurrent preparation shares one lookup and its CSRF retry');
+  await send('prepare-private-join',{id:saved.id});assert.equal(calls.length,2);assert.equal(JSON.stringify(w.saved),before,'Resolved join data stays transient');
+  const prior=calls.length;await assert.rejects(send('prepare-private-join',{id:'not-saved',url:saved.url}));assert.equal(calls.length,prior,'Only a saved record may be resolved');
+  for(const value of ['wrongGame','expired','badCode','httpError']){
+    mode=value;await send('save-link',{entry:link({url:`https://www.roblox.com/share?code=${value.padEnd(16,'0')}&type=Server`})});
+    const id=w.saved[C.KEY].links[0].id;
+    await assert.rejects(send('prepare-private-join',{id}),value==='wrongGame'?/another game/:value==='httpError'?/prepare/:/invalid or expired/);
+    if(value==='httpError'){mode='valid';assert.equal((await send('prepare-private-join',{id})).placeId,123,'Failed preparation can be retried');}
+  }
 });

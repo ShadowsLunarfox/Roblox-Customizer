@@ -153,13 +153,14 @@ test('Unsupported languages preserve native UI, allow only image backgrounds and
     await browser.click('.rc-settings-menu-entry');
     assert.equal(await browser.evaluate(`document.querySelector('${notice}').checkVisibility()`), true, 'Every settings opening retains the explanation in fallback');
     assert.equal(await browser.evaluate("!!document.querySelector('#rc-language-warning-dialog')"), false, 'Reopening settings does not repeat the dismissed pop-up');
-    assert.deepEqual(await browser.evaluate("[...document.querySelectorAll('.rc-settings-nav-button')].filter(n=>n.checkVisibility()).map(n=>n.dataset.rcSettingsCategory)"), ['appearance', 'support']);
+    assert.deepEqual(await browser.evaluate("[...document.querySelectorAll('.rc-settings-nav-button')].filter(n=>n.checkVisibility()).map(n=>n.dataset.rcSettingsCategory)"), ['appearance', 'theme', 'fonts', 'support']);
     assert.equal(await browser.evaluate("document.querySelector('.rc-settings-glass').checkVisibility()"), false);
     assert.equal(await browser.evaluate("document.querySelector('#rc-file').accept"), 'image/*');
     const dom = await browser.send('DOM.getDocument');
     const input = await browser.send('DOM.querySelector', { nodeId: dom.root.nodeId, selector: '#rc-file' });
     await browser.send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [imageFile] });
     await browser.waitFor("!!document.querySelector('#rc-background-layer img[src^=\"blob:\"]') && document.documentElement.hasAttribute('data-rc-background-active')");
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
     await browser.click('#rc-custom-colors-enabled');
     await browser.evaluate("const input=document.querySelector('#rc-custom-text-color');input.value='#ddeeaa';input.dispatchEvent(new Event('change',{bubbles:true}))");
     await browser.waitFor("document.documentElement.hasAttribute('data-rc-custom-colors') && document.documentElement.style.getPropertyValue('--rc-custom-text')==='#ddeeaa'");

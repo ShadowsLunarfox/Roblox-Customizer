@@ -79,11 +79,13 @@ test('Settings backup previews account ownership before restoring data and media
     await upload('#rc-file',imagePath);
     await browser.waitFor("saved.customBackground.source==='file'&&document.querySelector('#rc-background-layer img')?.naturalWidth===1");
     if(testFont){
+      await browser.click('.rc-settings-nav-button[data-rc-settings-category="fonts"]');
       await upload('#rc-font-file',fontPath);
       await browser.waitFor("saved.customBackground.customFontEnabled&&document.documentElement.hasAttribute('data-rc-custom-font')");
     }
     // Export must include an edit still waiting in the slider debounce queue.
-    await browser.evaluate("(()=>{const n=document.getElementById('rc-glass-blur');n.value='29';n.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('rc-export-backup').click()})()");
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
+    await browser.evaluate("(()=>{const n=document.getElementById('rc-glass-blur');n.value='29';n.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.rc-settings-nav-button[data-rc-settings-category=data]').click();document.getElementById('rc-export-backup').click()})()");
     await browser.waitFor("document.getElementById('rc-settings-status').textContent==='Backup exported.'");
     let downloaded;
     for(let i=0;i<100;i++){downloaded=fs.readdirSync(files).find(file=>file.startsWith('roblox-customizer-backup-')&&file.endsWith('.json'));if(downloaded)break;await pause(30);}
@@ -191,6 +193,7 @@ test('Settings backup previews account ownership before restoring data and media
     assert.equal(await browser.evaluate('saved.rcPlaytimeHistory.accounts[1].games[0].totalMs'),98765);
     await browser.evaluate("document.querySelector('.rc-settings-menu-entry').click()");
     await browser.waitFor("!!document.querySelector('#rc-reset-all')");
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="data"]');
     assert.equal(await browser.evaluate("document.querySelector('#rc-reset-all').textContent"),'重置全部');
     const beforeReset=await browser.evaluate('JSON.stringify(saved)');
     await browser.click('#rc-reset-all');

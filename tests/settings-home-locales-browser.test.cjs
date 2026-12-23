@@ -65,23 +65,34 @@ test('Settings sliders align with their labels and Chinese Home switches persist
     assert.equal(await browser.evaluate("document.documentElement.hasAttribute('data-rc-background-active')"), false, 'No wallpaper is needed');
     await browser.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     assert.deepEqual(await browser.evaluate("[...document.querySelectorAll('.rc-settings-nav-button')].map(n=>n.dataset.rcSettingsCategory)"),
-      ['appearance', 'features', 'home', 'pinned-games', 'social', 'currency', 'data', 'support']);
+      ['appearance', 'theme', 'fonts', 'home', 'features', 'social', 'games', 'pinned-games', 'private-servers', 'currency', 'data', 'support']);
+    assert.equal(await browser.evaluate("document.querySelectorAll('.rc-settings-nav-group').length"),4,'Settings categories have four named groups');
     assert.equal(await browser.evaluate("(()=>{const dialog=document.querySelector('.rc-settings-dialog').getBoundingClientRect(),nav=document.querySelector('.rc-settings-nav').getBoundingClientRect(),content=document.querySelector('.rc-settings-content').getBoundingClientRect();return dialog.width>=850&&nav.right<content.left})()"),
       true, 'Desktop settings use a wider panel with a category rail');
-    for (const category of ['features', 'home', 'pinned-games', 'social', 'currency', 'data', 'appearance']) {
+    for (const category of ['features', 'home', 'pinned-games', 'private-servers', 'social', 'games', 'currency', 'data', 'fonts', 'appearance', 'theme']) {
       await browser.click(`.rc-settings-nav-button[data-rc-settings-category="${category}"]`);
       assert.equal(await browser.evaluate(`(()=>{const content=document.querySelector('.rc-settings-content').getBoundingClientRect(),section=document.querySelector('#rc-settings-category-${category}').getBoundingClientRect(),button=document.querySelector('.rc-settings-nav-button[data-rc-settings-category="${category}"]');return button.getAttribute('aria-current')==='true'&&section.top>=content.top-2&&section.top<content.bottom})()`),
-        true, `${category} navigation scrolls its category into view`);
+        true, `${category} navigation opens its panel`);
+      assert.deepEqual(await browser.evaluate("[...document.querySelectorAll('.rc-settings-category')].filter(n=>n.checkVisibility()).map(n=>n.dataset.rcSettingsCategory)"),[category],'Only the selected settings panel is visible');
+      assert.equal(await browser.evaluate("document.querySelector('#rc-reset-all').checkVisibility()"),category==='data','Reset is contained in data management');
     }
+    assert.equal(await browser.evaluate("[...document.querySelectorAll('#rc-settings-overlay input,#rc-settings-overlay select,#rc-settings-overlay textarea')].every(n=>n.closest('.rc-settings-category'))"),true,'Every setting belongs to a section');
+    await browser.evaluate("document.querySelector('#rc-settings-tab-appearance').focus()");
+    for(const [key,category]of [['ArrowDown','theme'],['ArrowDown','fonts'],['End','support'],['Home','appearance']]){
+      await browser.send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key});await browser.send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key});
+      assert.equal(await browser.evaluate("document.activeElement.dataset.rcSettingsCategory"),category,'Keyboard moves between settings tabs');
+      assert.equal(await browser.evaluate("document.querySelector('.rc-settings-nav-button[aria-selected=true]').dataset.rcSettingsCategory"),category);
+    }
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
     for (const theme of ['light', 'dark']) for (const width of [1280, 390, 320]) {
       await browser.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await browser.evaluate(`document.body.className='${theme}-theme'`);
       const layout = await browser.evaluate(`(()=>{
         const glass=document.querySelector('.rc-settings-glass'),dialog=document.querySelector('.rc-settings-dialog');
         const rect=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,center:r.top+r.height/2}};
-        return {glass:rect(glass),hint:rect(glass.querySelector('.rc-settings-hint')),rows:['rc-glass-blur','rc-glass-opacity'].map(id=>({label:rect(glass.querySelector('label[for="'+id+'"]')),slider:rect(document.getElementById(id))})),overflow:glass.scrollWidth>glass.clientWidth+1||dialog.scrollWidth>dialog.clientWidth+1||document.documentElement.scrollWidth>innerWidth};
+        return {glass:rect(glass),innerWidth:glass.clientWidth-parseFloat(getComputedStyle(glass).paddingLeft)-parseFloat(getComputedStyle(glass).paddingRight),hint:rect(glass.querySelector('.rc-settings-hint')),rows:['rc-glass-blur','rc-glass-opacity'].map(id=>({label:rect(glass.querySelector('label[for="'+id+'"]')),slider:rect(document.getElementById(id))})),overflow:glass.scrollWidth>glass.clientWidth+1||dialog.scrollWidth>dialog.clientWidth+1||document.documentElement.scrollWidth>innerWidth};
       })()`);
-      assert.ok(Math.abs(layout.hint.width - layout.glass.width) < 2, `${theme}/${width}: the hint spans both columns`);
+      assert.ok(Math.abs(layout.hint.width - layout.innerWidth) < 2, `${theme}/${width}: the hint spans both columns within the card`);
       for (const row of layout.rows) {
         assert.ok(row.label.right < row.slider.left, `${theme}/${width}: the slider is right of its label`);
         assert.ok(Math.abs(row.label.center - row.slider.center) < 2, `${theme}/${width}: the label and slider share a row`);
@@ -101,6 +112,11 @@ test('Settings sliders align with their labels and Chinese Home switches persist
     await browser.click('#rc-glass-opacity'); await key('Home'); await key('ArrowRight');
     await browser.waitFor("JSON.parse(localStorage.getItem('customBackground')).glassOpacity===26");
     assert.deepEqual(await browser.evaluate("[document.querySelector('#rc-glass-blur-value').value,document.querySelector('#rc-glass-opacity-value').value,document.documentElement.style.getPropertyValue('--rc-glass-blur'),document.documentElement.style.getPropertyValue('--rc-glass-opacity')]"), ['39px', '26%', '39px', '0.26']);
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="home"]');
+    await browser.evaluate("document.querySelector('.rc-settings-content').scrollTop=75");
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="home"]');
+    assert.equal(await browser.evaluate("document.querySelector('.rc-settings-content').scrollTop"),75,'Switching sections preserves their scroll position');
     await browser.click('#rc-hide-recommended-upper'); await visibility(true, true);
     await browser.click('#rc-hide-recommended-lower'); await visibility(true, false);
     await browser.click('#rc-hide-recommended-upper'); await visibility(false, false);
@@ -120,6 +136,7 @@ test('Settings sliders align with their labels and Chinese Home switches persist
     await browser.waitFor("document.querySelector('#rc-background-layer img')?.naturalWidth>0");
     await browser.click('.rc-settings-menu-entry');
     assert.equal(await browser.evaluate("!!document.querySelector('input[name=rc-source]:checked')"), false, 'Opening settings keeps the previously saved background');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="appearance"]');
     await browser.click('input[name="rc-source"][value="none"]');
     await browser.waitFor("JSON.parse(localStorage.getItem('customBackground')).source==='none'&&!document.documentElement.hasAttribute('data-rc-background-active')");
     await browser.click('input[name=rc-source][value=file]');

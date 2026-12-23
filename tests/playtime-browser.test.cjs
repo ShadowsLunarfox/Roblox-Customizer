@@ -307,6 +307,7 @@ test('Playtime settings and Home history support search, sorting, export, clear 
     await browser.waitFor('!!document.querySelector("#rc-playtime-home")');
     await browser.click('.rc-settings-menu-entry');
     await browser.waitFor("!!document.querySelector('#rc-playtime-settings input')");
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="games"]');
     assert.equal(await browser.evaluate('document.querySelector("#rc-playtime-settings input").checked'),true,'Tracking is checked by default');
     await browser.click('#rc-playtime-settings input');
     await browser.waitFor('saved.playtimeTrackingEnabled===false && !document.querySelector("#rc-playtime-home")');
@@ -413,6 +414,7 @@ test('Playtime history dismisses on outside clicks, preserves inside gestures an
     }
     await browser.click('.rc-settings-menu-entry');
     await browser.waitFor('!!document.querySelector("#rc-playtime-settings button")');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="games"]');
     await browser.click('#rc-playtime-settings button');
     await browser.waitFor('!!document.querySelector("#rc-playtime-dialog[open]")');
     await press(outside); await release(outside);

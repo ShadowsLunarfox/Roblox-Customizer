@@ -26,19 +26,39 @@
     const label=el('label',form),text=el('span',label,key),input=el(type==='textarea'?'textarea':'input',label);input.setAttribute('aria-label',key);
     if(type!=='textarea')input.type=type;input.maxLength=max;return input;
   }
+  function prepareJoins(s){
+    if(!current(s)||!enabled('showPrivateServerLinks')||s.linksBusy||!s.linksReady)return;
+    s.joinData||=new Map();s.joinActive||=0;
+    for(const item of s.links){
+      if(s.joinActive>=3)break;
+      if(new URL(item.url).searchParams.has('privateServerLinkCode')||s.joinData.has(item.url))continue;
+      const entry={loading:true};s.joinData.set(item.url,entry);s.joinActive++;
+      void request(s,'prepare-private-join',{id:item.id}).then(data=>{
+        if(data.placeId!==s.placeId||typeof data.linkCode!=='string'||!/^[a-z\d_-]{10,200}$/i.test(data.linkCode))throw Error('Could not prepare this private server. Try again.');
+        entry.linkCode=data.linkCode;
+      }).catch(error=>{entry.error=error.message;}).finally(()=>{entry.loading=false;s.joinActive--;if(current(s))paintLinks(s);});
+    }
+  }
   function paintLinks(s){
     if(!current(s)||!s.linkPanel)return;const p=s.linkPanel,list=p.querySelector('.rc-collection-links');list.replaceChildren();
     for(const item of s.links){
-      const row=el('article',list,undefined,'rc-collection-link'),info=el('div',row),link=literal(el('a',info),item.name);link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+      const row=el('article',list,undefined,'rc-collection-link'),info=el('div',row);literal(el('span',info),item.name);
       if(item.note)literal(el('p',info),item.note);
-      button(row,'Remove',()=>void mutateLinks(s,'remove-link',{id:item.id},()=>{s.undoLink=item;}));
+      const prepared=s.joinData?.get(item.url),linkCode=new URL(item.url).searchParams.get('privateServerLinkCode')||prepared?.linkCode||'';
+      if(!linkCode)el('p',info,prepared?.error?t(prepared.error):t('Preparing private server…'),'rc-collection-muted');
+      const join=button(row,prepared?.error?'Retry':'Join',event=>{
+        if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!enabled('showPrivateServerLinks')||!current(s))return;
+        if(!linkCode){s.joinData?.delete(item.url);paintLinks(s);return;}
+        s.linksError='Could not launch Roblox. Refresh this page and try again.';paintLinks(s);
+      });join.className='rc-private-link-join';join.dataset.rcPrivateLink=item.url;join.dataset.rcPrivatePlaceId=String(s.placeId);join.dataset.rcPrivateLinkCode=linkCode;join.dataset.rcPrivateLinkId=item.id;join.dataset.preparing=String(!linkCode&&!prepared?.error);
+      button(row,'Remove',()=>void mutateLinks(s,'remove-link',{id:item.id},()=>{s.undoLink=item;})).dataset.removeLink='';
     }
     if(s.linksReady&&!s.links.length)el('p',list,'No saved private server links.','rc-collection-muted');
-    for(const node of p.querySelectorAll('button,input,textarea'))node.disabled=s.linksBusy||!s.linksReady;
+    for(const node of p.querySelectorAll('button,input,textarea'))node.disabled=s.linksBusy||!s.linksReady||node.dataset.preparing==='true';
     p.querySelector('[data-export-links]').disabled=s.linksBusy||!s.links.length;
     p.querySelector('[data-undo-link]').hidden=!s.undoLink;
     p.querySelector('.rc-collection-link-status').textContent=t(s.linksError||'');
-    I?.localize(p);
+    I?.localize(p);prepareJoins(s);
   }
   async function mutateLinks(s,action,extra={},done){
     if(!enabled('showPrivateServerLinks')||s.linksBusy||!current(s))return;const version=s.linksVersion||0;s.linksBusy=true;s.linksError='';paintLinks(s);
@@ -209,6 +229,12 @@
   addEventListener('popstate',queue);document.addEventListener('DOMContentLoaded',queue,{once:true});
   I?.onChange(()=>{if(state){paintLinks(state);paintBadges(state);}queue();});
   features?.onChange(queue);
+  document.addEventListener('rc-private-link-launch-result',event=>{
+    if(typeof event.detail!=='string'||event.detail.length>500)return;
+    try{const data=JSON.parse(event.detail),s=state;if(!s||!current(s)||!enabled('showPrivateServerLinks')||data.placeId!==s.placeId||!s.links.some(item=>item.id===data.id))return;
+      s.linksError=data.ok===true?'':'Could not launch Roblox. Refresh this page and try again.';paintLinks(s);
+    }catch{}
+  });
   chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes[C.KEY]&&state){state.linksVersion=(state.linksVersion||0)+1;state.links=C.normalize(changes[C.KEY].newValue).links.filter(l=>l.placeId===state.placeId);state.linksReady=true;paintLinks(state);}});
   queue();
 });

@@ -47,6 +47,8 @@ test('Continuous settings input stays responsive on a busy page and commits the 
     await browser.send('Performance.enable');
     for (const [id, key, final] of [['dim','dim','75'], ['glass-blur','glassBlur','31'], ['glass-opacity','glassOpacity','77'],
       ['custom-text-color','customTextColor','#ddeeff'], ['custom-background-color','customBackgroundColor','#28394a'], ['custom-accent-color','customAccentColor','#aa3399']]) {
+      await browser.click(`.rc-settings-nav-button[data-rc-settings-category="${id==='dim'?'appearance':'theme'}"]`);
+      await browser.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
       const before = await browser.send('Performance.getMetrics');
       const result = await browser.evaluate(`(async()=>{
         const input=document.getElementById('rc-${id}');input.scrollIntoView({block:'center'});input.focus();

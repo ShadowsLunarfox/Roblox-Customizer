@@ -48,6 +48,7 @@ test('Transparency and blur buttons work independently across panels, themes, la
       document.querySelector('#store').insertAdjacentHTML('beforeend', '<section class="rc-store-category">Products</section>');
       document.querySelector('#content').insertAdjacentHTML('beforeend', '<section class="rc-private-server-card rc-server-view">Private server</section><section id="rc-profile-details">Profile details</section><section data-rc-private-config-panel>Server configuration</section><section data-rc-settings-panel>Account settings</section><section data-rc-profile-section="wearing"><article data-rc-profile-card>Avatar item</article></section>')`);
     await browser.click('.rc-settings-menu-entry');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
     const snapshot = () => browser.evaluate(`(()=>{
       const style=(selector,pseudo)=>getComputedStyle(document.querySelector(selector),pseudo);
       const surfaces=[['#header','::before'],['#navbar-search-input'],['#settings-popover-menu'],['#store','::after'],['.store-card','::before'],['.rc-private-server-card'],['#rc-profile-details']];
@@ -112,6 +113,7 @@ test('Transparency and blur buttons work independently across panels, themes, la
     await waitForDocument(browser, '.rc-settings-menu-entry');
     await browser.waitFor("document.documentElement.hasAttribute('data-rc-disable-transparency')&&document.documentElement.hasAttribute('data-rc-disable-blur')");
     await browser.click('.rc-settings-menu-entry');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
     assert.deepEqual(await browser.evaluate("[document.querySelector('#rc-disable-transparency').getAttribute('aria-pressed'),document.querySelector('#rc-disable-blur').getAttribute('aria-pressed'),document.querySelector('#rc-glass-opacity').value,document.querySelector('#rc-glass-blur').value]"), ['true', 'true', '65', '23']);
     await browser.click('#rc-disable-transparency');
     await browser.click('#rc-disable-blur');
@@ -134,6 +136,7 @@ test('Experimental colors opt in, apply on commit, survive reloads and themes, a
     };
     const sample = () => browser.evaluate(`(()=>{const style=id=>getComputedStyle(document.getElementById(id));return {text:style('sample-text').color,canvas:getComputedStyle(document.body).backgroundColor,accent:style('sample-buy').backgroundColor,accentText:style('sample-buy').color,surface:getComputedStyle(document.querySelector('.rc-settings-dialog')).backgroundColor,custom:document.documentElement.hasAttribute('data-rc-custom-colors')}})()`);
     await browser.click('.rc-settings-menu-entry');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
     assert.equal(await browser.evaluate("document.querySelector('#rc-custom-colors-enabled').checked"), false);
     assert.equal(await browser.evaluate("document.querySelector('#rc-custom-color-fields input').matches(':disabled')"), true);
     assert.equal(await browser.evaluate("document.querySelector('.rc-experimental-badge').textContent"), 'Experimental');
@@ -179,6 +182,7 @@ test('Experimental colors opt in, apply on commit, survive reloads and themes, a
     await waitForDocument(browser, '.rc-settings-menu-entry', url);
     await browser.waitFor("document.documentElement.hasAttribute('data-rc-custom-colors')&&document.querySelector('#rc-background-layer img')?.naturalWidth===100");
     await browser.click('.rc-settings-menu-entry');
+    await browser.click('.rc-settings-nav-button[data-rc-settings-category="theme"]');
     assert.equal(await browser.evaluate("document.querySelector('#rc-custom-colors-enabled').checked&&!document.querySelector('#rc-custom-color-fields').disabled"), true);
     assert.equal((await sample()).surface, 'rgb(228, 241, 235)');
     await browser.evaluate("history.pushState({},'', '/my/account#!/security');dispatchEvent(new PopStateEvent('popstate'))");

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {test}=require('node:test');const {isolatedChrome,waitForDocument}=require('./helpers/chrome.cjs');
 const workspace=path.resolve(__dirname,'..');
-const scripts=['src/shared/routes.js','src/shared/i18n.js','src/shared/feature-preferences.js','src/settings/settings.js','src/pages/games/game-collections-core.js','src/pages/games/game-collections.js'];
+const scripts=['src/shared/routes.js','src/shared/i18n.js','src/shared/feature-preferences.js','src/settings/settings.js','src/pages/games/game-collections-core.js','src/shared/private-link-launch.js','src/pages/games/game-collections.js'];
 const styles=['src/shared/theme.css','src/settings/settings.css','src/pages/games/game-collections.css'];
 test('Private links persist, import, undo and remain game-scoped; badge pages and friend comparisons show verified completion in seven languages',
  {skip:!process.env.CHROME_BIN,timeout:30000},async t=>{
@@ -18,10 +18,13 @@ test('Private links persist, import, undo and remain game-scoped; badge pages an
       <main id="game-detail-page" data-place-id="123"><section id="game-instances"><button id="native-join" onclick="nativeJoins++">Native Join</button></section><div id="badge-layout-shell">${badges}</div></main>
       <script>
         window.nativeJoins=0;window.nativeMore=0;window.requests=[];window.events=[];window.pendingPage=null;window.holdPage=true;window.viewer=5;
+        window.privateLaunches=[];window.Roblox={GameLauncher:{joinPrivateGame(...args){privateLaunches.push(args);return Promise.resolve()}}};
+        window.holdPrepare=false;window.pendingPrepare=null;
         window.saved=JSON.parse(localStorage.getItem('collections-fixture')||'{}');
         const changes=[];window.chrome={i18n:{getUILanguage:()=> 'en'},storage:{local:{async get(key){return typeof key==='string'?{[key]:saved[key]}:saved},async set(patch){Object.assign(saved,patch);localStorage.setItem('collections-fixture',JSON.stringify(saved));changes.forEach(fn=>fn(Object.fromEntries(Object.entries(patch).map(([k,newValue])=>[k,{newValue}])),'local'))}},onChanged:{addListener:fn=>changes.push(fn)}},runtime:{lastError:null,getURL:file=>'/'+file,sendMessage(message,callback){requests.push(message);queueMicrotask(async()=>{try{
           const C=RobloxCustomizerGameCollections;let links=C.normalize(saved[C.KEY]).links;
-          if(['links','save-link','remove-link','import-links'].includes(message.action)){
+          if(message.action==='prepare-private-join'){if(holdPrepare)pendingPrepare=callback;else callback({ok:true,placeId:message.placeId,linkCode:'98765432109876543210'});}
+          else if(['links','save-link','remove-link','import-links'].includes(message.action)){
             if(message.action==='save-link')links=C.merge({links},[{...message.entry,id:crypto.randomUUID(),placeId:message.placeId}]).links;
             if(message.action==='remove-link')links=links.filter(l=>l.id!==message.id);
             if(message.action==='import-links'){if(message.data.format!==C.FORMAT||message.data.links.some(l=>l.placeId!==message.placeId))throw Error('Invalid private server collection.');links=C.merge({links},message.data.links).links;}
@@ -47,15 +50,32 @@ test('Private links persist, import, undo and remain game-scoped; badge pages an
   await browser.evaluate(`(()=>{const form=document.querySelector('.rc-collection-form');form.querySelector('input[type=text]').value='Friends <img src=x>';form.querySelector('input[type=url]').value='https://www.roblox.com/games/123?privateServerLinkCode=12345678901234567890123456789012';form.querySelector('textarea').value='Weekend';form.requestSubmit()})()`);
   try{await browser.waitFor("document.querySelectorAll('.rc-collection-link').length===1&&!document.querySelector('.rc-collection-form button').disabled");}
   catch(error){throw Error(JSON.stringify({errors:browser.errors,state:await browser.evaluate("({saved,requests,html:document.querySelector('#rc-private-link-collection').innerHTML})")}),{cause:error});}
-  assert.equal(await browser.evaluate("document.querySelector('.rc-collection-link a').textContent"),'Friends <img src=x>');
+  assert.equal(await browser.evaluate("document.querySelector('.rc-collection-link > div > span').textContent"),'Friends <img src=x>');
   assert.equal(await browser.evaluate("document.querySelectorAll('.rc-collection-link img').length"),0);
-  assert.equal(await browser.evaluate("document.querySelector('.rc-collection-link a').target"),'_blank');
-  await browser.evaluate("document.querySelector('.rc-collection-link button').click()");
+  assert.equal(await browser.evaluate("document.querySelector('.rc-collection-link a')"),null,'Saved names do not navigate to another page');
+  const tabsBefore=(await browser.send('Target.getTargets')).targetInfos.filter(target=>target.type==='page').length;
+  await browser.click('.rc-private-link-join');
+  assert.deepEqual(await browser.evaluate('privateLaunches'),[[123,null,'12345678901234567890123456789012']]);
+  assert.equal((await browser.send('Target.getTargets')).targetInfos.filter(target=>target.type==='page').length,tabsBefore,'Joining does not create a browser tab');
+  assert.equal(await browser.evaluate('location.href'),url,'The native launcher retains the current page');
+  await browser.evaluate("document.querySelector('.rc-collection-link [data-remove-link]').click()");
   await browser.waitFor("document.querySelectorAll('.rc-collection-link').length===0&&!document.querySelector('[data-undo-link]').hidden");
   await browser.evaluate("document.querySelector('[data-undo-link]').click()");await browser.waitFor("document.querySelectorAll('.rc-collection-link').length===1");
   await browser.send('Page.reload');await waitForDocument(browser,'#rc-private-link-collection',url);await browser.waitFor("document.querySelectorAll('.rc-collection-link').length===1");
-  await browser.evaluate(`(()=>{const data={format:'rolu-private-server-links',version:1,links:[{id:'imported',placeId:123,name:'Imported',note:'',url:'https://www.roblox.com/share?code=abcdef1234567890&type=Server'}]};const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(data)],'links.json',{type:'application/json'}));const input=document.querySelector('#rc-private-link-collection input[type=file]');input.files=dt.files;input.dispatchEvent(new Event('change'))})()`);
+  await browser.evaluate(`(()=>{holdPrepare=true;const data={format:'rolu-private-server-links',version:1,links:[{id:'imported',placeId:123,name:'Imported',note:'',url:'https://www.roblox.com/share?code=abcdef1234567890&type=Server'}]};const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(data)],'links.json',{type:'application/json'}));const input=document.querySelector('#rc-private-link-collection input[type=file]');input.files=dt.files;input.dispatchEvent(new Event('change'))})()`);
   await browser.waitFor("document.querySelectorAll('.rc-collection-link').length===2");
+  assert.equal(await browser.evaluate("document.querySelectorAll('.rc-private-link-join').length"),2,'Imported private links also receive Join buttons');
+  const shareJoin='.rc-private-link-join[data-rc-private-link*="/share?"]';await browser.waitFor('!!pendingPrepare');
+  assert.equal(await browser.evaluate(`document.querySelector('${shareJoin}').disabled`),true,'Share links wait for preparation before they can launch');
+  await browser.evaluate("pendingPrepare({ok:false,error:'Could not prepare this private server. Try again.'});pendingPrepare=null");
+  await browser.waitFor(`!document.querySelector('${shareJoin}').disabled&&document.querySelector('${shareJoin}').textContent==='Retry'`);
+  await browser.click(shareJoin);await browser.waitFor('!!pendingPrepare');
+  await browser.evaluate("pendingPrepare({ok:true,placeId:123,linkCode:'98765432109876543210'});pendingPrepare=null;holdPrepare=false");
+  await browser.waitFor(`!document.querySelector('${shareJoin}').disabled&&document.querySelector('${shareJoin}').dataset.rcPrivateLinkCode==='98765432109876543210'`);
+  await browser.click(shareJoin);
+  assert.deepEqual(await browser.evaluate('privateLaunches'),[[123,null,'98765432109876543210']]);
+  assert.equal(await browser.evaluate('location.href'),url,'Prepared share links launch without leaving the current game page');
+  assert.equal((await browser.send('Target.getTargets')).targetInfos.filter(target=>target.type==='page').length,tabsBefore);
   assert.equal(await browser.evaluate("document.querySelector('#rc-badge-comparison-body').hidden&&document.querySelector('[data-badge-toggle]').getAttribute('aria-expanded')==='false'"),true,'The badge panel starts as a compact collapsed button');
   assert.equal(await browser.evaluate("document.querySelector('.rc-badge-compare-form').checkVisibility()"),false,'Hidden controls do not take up space');
   await browser.click('[data-badge-toggle]');
@@ -146,6 +166,19 @@ test('Private links persist, import, undo and remain game-scoped; badge pages an
     await browser.waitFor("!!document.querySelector('#rc-badge-comparison')");
     assert.equal(await browser.evaluate("document.querySelector('#rc-badge-comparison')===originalBadgePanel&&originalBadgePanel.querySelector('.rc-badge-compare-form input').value==='Preserved friend'&&!originalBadgePanel.querySelector('#rc-badge-comparison-body').hidden"),true,'Native rerender remounts the same panel and retains entered values and expanded state');
     assert.equal(await browser.evaluate("document.querySelectorAll('#rc-badge-comparison').length"),1);
+  }
+  for(const failure of ['missing','throws','rejects']){
+    await browser.send('Page.navigate',{url});await waitForDocument(browser,'#rc-private-link-collection',url);
+    await browser.waitFor("document.querySelectorAll('.rc-private-link-join').length===2&&[...document.querySelectorAll('.rc-private-link-join')].every(button=>!button.disabled)");
+    if(failure==='missing')await browser.evaluate('Roblox.GameLauncher.joinPrivateGame=undefined');
+    if(failure==='throws')await browser.evaluate("Roblox.GameLauncher.joinPrivateGame=()=>{throw Error('Unavailable')}");
+    if(failure==='rejects')await browser.evaluate("Roblox.GameLauncher.joinPrivateGame=()=>Promise.reject(Error('Unavailable'))");
+    const before=(await browser.send('Target.getTargets')).targetInfos.filter(target=>target.type==='page').length;
+    for(const selector of ['.rc-private-link-join[data-rc-private-link*="/share?"]','.rc-private-link-join[data-rc-private-link*="/games/123?"]']){
+      await browser.click(selector);await browser.waitFor("document.querySelector('.rc-collection-link-status').textContent===RobloxCustomizerI18n.t('Could not launch Roblox. Refresh this page and try again.')");
+      assert.equal(await browser.evaluate('location.href'),url,failure+': startup errors keep the original page');
+      assert.equal((await browser.send('Target.getTargets')).targetInfos.filter(target=>target.type==='page').length,before,failure+': no new tabs');
+    }
   }
   assert.deepEqual(browser.errors,[]);
  });

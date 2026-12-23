@@ -49,7 +49,7 @@ test('local font files apply to native and dynamic text, persist after navigatio
     await browser.send('Page.navigate', { url: origin + '/home' });
     await waitForDocument(browser, '#native-copy', origin + '/home');
     await browser.waitFor("!!document.querySelector('.rc-settings-menu-entry')");
-    const open = async () => { await browser.evaluate("document.querySelector('.rc-settings-menu-entry').click()"); await browser.waitFor("!!document.querySelector('#rc-font-file')"); };
+    const open = async () => { await browser.evaluate("document.querySelector('.rc-settings-menu-entry').click()"); await browser.waitFor("!!document.querySelector('#rc-font-file')"); await browser.click('.rc-settings-nav-button[data-rc-settings-category="fonts"]'); };
     const upload = async file => {
       const { root } = await browser.send('DOM.getDocument');
       const { nodeId } = await browser.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#rc-font-file' });
@@ -129,6 +129,7 @@ test('local font files apply to native and dynamic text, persist after navigatio
         await RobloxCustomizerFonts.apply(${JSON.stringify(preferences)});return RobloxCustomizerFonts.state()})()` });
     assert.equal(isolated.exceptionDetails, undefined);
     assert.equal(isolated.result.value.error, '');
+    await browser.evaluate('document.fonts.ready.then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))');
     const document = await browser.send('DOM.getDocument');
     const copy = await browser.send('DOM.querySelector', { nodeId: document.root.nodeId, selector: '#native-copy' });
     const isolatedFonts = await browser.send('CSS.getPlatformFontsForNode', { nodeId: copy.nodeId });
